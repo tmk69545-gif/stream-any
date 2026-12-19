@@ -7,19 +7,23 @@
 
     <LinearLayout
             android:orientation="vertical"
+            android:padding="12dp"
+            android:background="?attr/primaryBlackBackground"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
         <com.google.android.material.button.MaterialButton
                 style="@style/BlackButton"
                 android:layout_gravity="center_vertical|end"
+                android:stateListAnimator="@animator/liquid_touch_scale"
                 android:text="GogoAnime"
                 android:id="@+id/result_recommendations_filter_button"
                 android:layout_width="match_parent"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="4dp"
                 android:layout_marginBottom="10dp"
                 android:layout_marginStart="0dp"
                 android:layout_marginEnd="0dp"
+                app:cornerRadius="24dp"
                 app:layout_constraintBottom_toTopOf="@id/result_recommendations_list" />
 
         <com.lagradost.cloudstream3.ui.AutofitRecyclerView

@@ -83,35 +83,28 @@
         <Preference
             android:icon="@drawable/ic_github_logo"
             android:title="@string/github"
-            app:summary="https://github.com/recloudstream/cloudstream">
+            app:summary="https://github.com/tmk69545-gif/stream-any">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:data="https://github.com/recloudstream/cloudstream" />
+                android:data="https://github.com/tmk69545-gif/stream-any" />
         </Preference>
 
         <Preference
-            android:icon="@drawable/quick_novel_icon"
-            android:title="@string/lightnovel"
-            app:summary="https://github.com/LagradOst/QuickNovel">
+            android:icon="@drawable/mobile_arrow_down_24px"
+            android:title="@string/stream_any_releases"
+            app:summary="https://github.com/tmk69545-gif/stream-any/releases">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:data="https://github.com/LagradOst/QuickNovel" />
+                android:data="https://github.com/tmk69545-gif/stream-any/releases" />
         </Preference>
-        <Preference
-            android:icon="@drawable/ic_baseline_discord_24"
-            android:title="@string/discord"
-            app:summary="https://discord.gg/5Hus6fM">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://discord.gg/5Hus6fM" />
-        </Preference>
+
         <Preference
             android:icon="@drawable/baseline_description_24"
-            android:title="@string/cs3wiki"
-            app:summary="https://cloudstream.miraheze.org/">
+            android:title="@string/stream_any_issues"
+            app:summary="https://github.com/tmk69545-gif/stream-any/issues">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:data="https://cloudstream.miraheze.org/" />
+                android:data="https://github.com/tmk69545-gif/stream-any/issues" />
         </Preference>
 
     </PreferenceCategory>

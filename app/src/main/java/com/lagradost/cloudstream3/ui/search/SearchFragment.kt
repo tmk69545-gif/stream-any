@@ -78,6 +78,7 @@ import com.lagradost.cloudstream3.utils.SubtitleHelper
 import com.lagradost.cloudstream3.utils.BackPressedCallbackHelper.attachBackPressedCallback
 import com.lagradost.cloudstream3.utils.BackPressedCallbackHelper.detachBackPressedCallback
 import com.lagradost.cloudstream3.utils.UIHelper.dismissSafe
+import com.lagradost.cloudstream3.utils.UIHelper.applyFloatingBottomNavClearance
 import com.lagradost.cloudstream3.utils.UIHelper.fixSystemBarsPadding
 import com.lagradost.cloudstream3.utils.UIHelper.getSpanCount
 import com.lagradost.cloudstream3.utils.UIHelper.hideKeyboard
@@ -224,6 +225,15 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>(
             view,
             padBottom = isLandscape(),
             padLeft = isLayout(TV or EMULATOR)
+        )
+        applyFloatingBottomNavClearance(
+            anchorRoot = view,
+            scrollViews = listOfNotNull(
+                binding?.searchAutofitResults,
+                binding?.searchMasterRecycler,
+                binding?.searchHistoryRecycler,
+            ),
+            minScrollBottomDp = 104,
         )
 
         // Fix grid

@@ -14,9 +14,9 @@ import com.lagradost.cloudstream3.plugins.PluginManager
 import com.lagradost.cloudstream3.plugins.PluginManager.deletePlugin
 import com.lagradost.cloudstream3.plugins.PluginManager.getPluginPath
 import com.lagradost.cloudstream3.plugins.PluginManager.unloadPlugin
-import com.lagradost.cloudstream3.plugins.RepositoryManager.PREBUILT_REPOSITORIES
 import com.lagradost.cloudstream3.plugins.RepositoryManager.addRepository
 import com.lagradost.cloudstream3.plugins.RepositoryManager.convertRawGitUrl
+import com.lagradost.cloudstream3.plugins.RepositoryManager.getAllRepositories
 import com.lagradost.cloudstream3.plugins.RepositoryManager.parseRepoUrl
 import com.lagradost.cloudstream3.plugins.RepositoryManager.removeRepository
 import com.lagradost.cloudstream3.plugins.SitePlugin
@@ -32,6 +32,8 @@ import com.lagradost.cloudstream4.viewmodels.RepositoryManager
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
@@ -59,8 +61,7 @@ object AndroidRepositoryManager : RepositoryManager {
         )
 
     override fun getRepositories(): List<RepositoryInfo> {
-        return ((getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-            ?: emptyArray()) + PREBUILT_REPOSITORIES).map { info ->
+        return getAllRepositories().map { info ->
             info.toInfo()
         }
     }
@@ -93,6 +94,7 @@ object AndroidRepositoryManager : RepositoryManager {
             require(parsedRepository.pluginLists.size <= 10)
 
             /** Add this as a new repository -> replaces the old data with new icon,name and description */
+            currentCoroutineContext().ensureActive()
             addRepository(
                 RepositoryData(
                     iconUrl = parsedRepository.iconUrl,

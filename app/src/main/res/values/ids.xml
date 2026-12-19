@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="floating_nav_base_padding_bottom" type="id" />
+    <item name="floating_nav_base_margin_bottom" type="id" />
+    <item name="floating_nav_clearance_registered" type="id" />
+</resources>

@@ -1,9 +1,11 @@
 package com.lagradost.cloudstream3.ui.settings.logcat
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -21,8 +23,10 @@ import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.
 import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.component2
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.lagradost.cloudstream3.CommonActivity.showToast
 import com.lagradost.cloudstream3.R
@@ -35,6 +39,8 @@ import com.lagradost.cloudstream4.compose.LogBoxBlack
 import com.lagradost.cloudstream4.compose.LogBoxWhite
 import com.lagradost.cloudstream4.compose.LogText
 import com.lagradost.cloudstream4.compose.WhiteButton
+import com.lagradost.cloudstream4.compose.liquidDialogContainerColor
+import com.lagradost.cloudstream4.compose.liquidGlassRimBrush
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
@@ -76,8 +82,12 @@ fun LogcatDialog(dismiss: () -> Unit) {
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val dialogShape = RoundedCornerShape(28.dp)
     AlertDialog(
-        containerColor = MaterialTheme.colorScheme.background,
+        shape = dialogShape,
+        containerColor = liquidDialogContainerColor(),
+        modifier = Modifier.border(0.75.dp, liquidGlassRimBrush(isLight = isLight), dialogShape),
         onDismissRequest = dismiss,
         title = {
             Text(text = stringResource(R.string.log_cat))

@@ -51,6 +51,7 @@ import com.lagradost.cloudstream3.utils.AppContextUtils.loadSearchResult
 import com.lagradost.cloudstream3.utils.AppContextUtils.reduceDragSensitivity
 import com.lagradost.cloudstream3.utils.DataStoreHelper.currentAccount
 import com.lagradost.cloudstream3.utils.SingleSelectionHelper.showBottomDialog
+import com.lagradost.cloudstream3.utils.UIHelper.applyFloatingBottomNavClearance
 import com.lagradost.cloudstream3.utils.UIHelper.fixSystemBarsPadding
 import com.lagradost.cloudstream3.utils.UIHelper.getSpanCount
 import kotlinx.serialization.SerialName
@@ -126,6 +127,14 @@ class LibraryFragment : BaseFragment<FragmentLibraryBinding>(
             view,
             padBottom = isLandscape(),
             padLeft = !isLayout(PHONE)
+        )
+        applyFloatingBottomNavClearance(
+            anchorRoot = view,
+            floatingViews = listOfNotNull(
+                binding?.libraryTabLayout,
+                binding?.sortFab?.parent as? View,
+            ),
+            floatingExtraDp = 86,
         )
     }
 

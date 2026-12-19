@@ -3,6 +3,7 @@ package com.lagradost.cloudstream4.compose
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -31,13 +32,15 @@ import org.jetbrains.compose.resources.painterResource
 fun WhiteButton(
     text: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     BaseButton(
         text = text,
         onClick = onClick,
         buttonColors = Colors.whiteButton,
-        modifier = modifier
+        modifier = modifier,
+        enabled = enabled,
     )
 }
 
@@ -45,13 +48,15 @@ fun WhiteButton(
 fun BlackButton(
     text: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     BaseButton(
         text = text,
         onClick = onClick,
         buttonColors = Colors.blackButton,
-        modifier = modifier
+        modifier = modifier,
+        enabled = enabled,
     )
 }
 
@@ -63,32 +68,59 @@ fun WhiteIconButton(
     colors: IconButtonColors = IconButtonDefaults.iconButtonColors(),
     interactionSource: MutableInteractionSource? = null,
     shape: Shape = IconButtonDefaults.standardShape,
+    glass: Boolean = false,
     content: @Composable () -> Unit,
-) =
+) {
+    val resolvedInteraction = interactionSource ?: remember { MutableInteractionSource() }
+    val glassModifier = if (glass) {
+        Modifier.liquidGlass(
+            backdrop = LocalHazeState.current,
+            shape = CircleShape,
+            interactionSource = resolvedInteraction,
+        )
+    } else {
+        Modifier
+    }
     IconButton(
         onClick = onClick,
-        modifier = modifier.focusOutline(shape = CircleShape),
+        modifier = modifier
+            .liquidGlassPress(resolvedInteraction, enabled = enabled)
+            .then(glassModifier)
+            .focusOutline(shape = CircleShape),
         enabled = enabled,
         colors = colors,
-        interactionSource = interactionSource,
+        interactionSource = resolvedInteraction,
         shape = shape,
         content = content
     )
+}
 
 @Composable
 fun BaseButton(
     text: String, onClick: () -> Unit, buttonColors: ButtonColors,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var hasFocus by remember { mutableStateOf(false) }
     val canHaveFocus = LocalFocusOutlineDefault.current
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
+        enabled = enabled,
         colors = buttonColors,
-        modifier = modifier.onFocusChanged { newFocus ->
-            hasFocus = canHaveFocus && newFocus.hasFocus
-        },
-        border = if (hasFocus) BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground) else null
+        shape = CircleShape,
+        interactionSource = interactionSource,
+        modifier = modifier
+            .defaultMinSize(minHeight = 44.dp)
+            .liquidGlassPress(interactionSource, enabled = enabled)
+            .onFocusChanged { newFocus ->
+                hasFocus = canHaveFocus && newFocus.hasFocus
+            },
+        border = if (hasFocus) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground)
+        } else {
+            BorderStroke(0.5.dp, liquidGlassHairlineColor())
+        }
     ) {
         AnimatedVisibility(hasFocus) {
             Icon(

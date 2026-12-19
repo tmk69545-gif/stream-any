@@ -20,6 +20,7 @@ import com.lagradost.cloudstream3.ui.search.SearchClickCallback
 import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR
 import com.lagradost.cloudstream3.ui.settings.Globals.TV
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
+import com.lagradost.cloudstream3.utils.UIHelper.applyFloatingBottomNavClearance
 import com.lagradost.cloudstream3.utils.UIHelper.getSpanCount
 
 class ViewpagerAdapterViewHolderState(val binding: LibraryViewpagerPageBinding) :
@@ -76,6 +77,11 @@ class ViewpagerAdapter(
 
         binding.pageRecyclerview.tag = position
         binding.pageRecyclerview.apply {
+            applyFloatingBottomNavClearance(
+                anchorRoot = this,
+                scrollViews = listOf(this),
+                minScrollBottomDp = 140,
+            )
             spanCount = binding.root.context.getSpanCount()
             if (adapter == null) { //  || rebind
                 // Only add the items after it has been attached since the items rely on ItemWidth

@@ -43,11 +43,10 @@ import com.lagradost.cloudstream3.mvvm.debugPrint
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.mvvm.safe
 import com.lagradost.cloudstream3.plugins.RepositoryManager.ONLINE_PLUGINS_FOLDER
-import com.lagradost.cloudstream3.plugins.RepositoryManager.PREBUILT_REPOSITORIES
 import com.lagradost.cloudstream3.plugins.RepositoryManager.downloadPluginToFile
+import com.lagradost.cloudstream3.plugins.RepositoryManager.getAllRepositories
 import com.lagradost.cloudstream3.plugins.RepositoryManager.getRepoPlugins
 import com.lagradost.cloudstream3.plugins.RepositoryManager.sha256
-import com.lagradost.cloudstream3.ui.settings.extensions.REPOSITORIES_KEY
 import com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData
 import com.lagradost.cloudstream3.utils.AppContextUtils.getApiProviderLangSettings
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
@@ -158,6 +157,114 @@ object PluginManager {
                 if (file.exists()) file.deleteRecursively()
             }
             setKey(PLUGINS_KEY, plugins)
+        }
+    }
+
+    private const val MEGIX_PREBUILT_INSTALLED_KEY = "STREAMANY_PREBUILT_MEGIX_INSTALLED_V1"
+    private const val PREBUILT_MEGIX_ASSET_DIR = "prebuilt_megix"
+
+    @kotlinx.serialization.Serializable
+    private data class PrebuiltPluginAsset(
+        val assetFile: String,
+        val internalName: String,
+        val name: String = "",
+        val url: String,
+        val version: Int = PLUGIN_VERSION_NOT_SET,
+        val fileSize: Long = 0L,
+    )
+
+    @kotlinx.serialization.Serializable
+    private data class PrebuiltRepoManifest(
+        val repositoryUrl: String,
+        val repositoryName: String = "",
+        val plugins: List<PrebuiltPluginAsset> = emptyList(),
+    )
+
+    /**
+     * Seeds bundled Megix Repo plugins from assets on first app launch so providers are ready
+     * immediately out of the box while remaining updatable and removable like any online plugin.
+     */
+    suspend fun installPrebuiltMegixPluginsIfNeeded(context: Context): Boolean {
+        if (getKey<Boolean>(MEGIX_PREBUILT_INSTALLED_KEY) == true) {
+            return false
+        }
+
+        return try {
+            val removedPrebuilt =
+                getKey<Array<String>>("REMOVED_PREBUILT_REPOSITORIES")?.toSet() ?: emptySet()
+            if (RepositoryManager.MEGIX_REPO_URL in removedPrebuilt) {
+                setKey(MEGIX_PREBUILT_INSTALLED_KEY, true)
+                return false
+            }
+
+            val manifestJson = context.assets
+                .open("$PREBUILT_MEGIX_ASSET_DIR/manifest.json")
+                .bufferedReader()
+                .use { it.readText() }
+            val manifest = kotlinx.serialization.json.Json {
+                ignoreUnknownKeys = true
+            }.decodeFromString<PrebuiltRepoManifest>(manifestJson)
+
+            val existingPaths = getPluginsOnline().mapTo(HashSet()) { it.filePath }
+            var installedCount = 0
+
+            for (entry in manifest.plugins) {
+                val targetFile = getPluginPath(
+                    context = context,
+                    internalName = entry.internalName,
+                    repositoryUrl = manifest.repositoryUrl,
+                )
+                targetFile.parentFile?.mkdirs()
+
+                if (!targetFile.exists()) {
+                    val tempFile = File.createTempFile(entry.assetFile, ".tmp", targetFile.parentFile)
+                    try {
+                        context.assets.open("$PREBUILT_MEGIX_ASSET_DIR/${entry.assetFile}").use { input ->
+                            tempFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        try {
+                            java.nio.file.Files.move(
+                                tempFile.toPath(),
+                                targetFile.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                            )
+                        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                            java.nio.file.Files.move(
+                                tempFile.toPath(),
+                                targetFile.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                            )
+                        }
+                    } finally {
+                        if (tempFile.exists()) {
+                            tempFile.delete()
+                        }
+                    }
+                }
+
+                if (targetFile.exists() && targetFile.absolutePath !in existingPaths) {
+                    setPluginData(
+                        PluginData(
+                            internalName = entry.internalName,
+                            url = entry.url,
+                            isOnline = true,
+                            filePath = targetFile.absolutePath,
+                            version = entry.version,
+                        )
+                    )
+                    installedCount++
+                }
+            }
+
+            setKey(MEGIX_PREBUILT_INSTALLED_KEY, true)
+            Log.i(TAG, "Pre-installed $installedCount Megix Repo plugin(s) from bundled assets")
+            installedCount > 0
+        } catch (t: Throwable) {
+            logError(t)
+            false
         }
     }
 
@@ -278,8 +385,7 @@ object PluginManager {
         ___DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(activity)
         afterPluginsLoadedEvent.invoke(false)
 
-        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-            ?: emptyArray()) + PREBUILT_REPOSITORIES
+        val urls = getAllRepositories()
 
         val onlinePlugins = urls.toList().amap {
             getRepoPlugins(it) ?: emptyList()
@@ -356,8 +462,7 @@ object PluginManager {
         assertNonRecursiveCallstack()
 
         val newDownloadPlugins = mutableListOf<String>()
-        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-            ?: emptyArray()) + PREBUILT_REPOSITORIES
+        val urls = getAllRepositories()
         val onlinePlugins = urls.toList().amap {
             getRepoPlugins(it)?.toList() ?: emptyList()
         }.flatten().distinctBy { it.plugin.url }
@@ -835,8 +940,7 @@ object PluginManager {
         ___DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(activity)
         afterPluginsLoadedEvent.invoke(false)
 
-        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
-            ?: emptyArray()) + PREBUILT_REPOSITORIES
+        val urls = getAllRepositories()
         val onlinePlugins = urls.toList().amap {
             getRepoPlugins(it) ?: emptyList()
         }.flatten().distinctBy { it.plugin.url }

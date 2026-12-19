@@ -1,5 +1,6 @@
 package com.lagradost.cloudstream3.ui.settings.testing
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -41,6 +45,8 @@ import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.
 import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.component2
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +63,7 @@ import com.lagradost.cloudstream3.utils.TestingUtils
 import com.lagradost.cloudstream3.utils.UIHelper.clipboardHelper
 import com.lagradost.cloudstream3.utils.txt
 import com.lagradost.cloudstream4.compose.BlackButton
+import com.lagradost.cloudstream4.compose.LocalHazeState
 import com.lagradost.cloudstream4.compose.LogBoxBlack
 import com.lagradost.cloudstream4.compose.LogBoxWhite
 import com.lagradost.cloudstream4.compose.LogText
@@ -65,6 +72,9 @@ import com.lagradost.cloudstream4.compose.Screen
 import com.lagradost.cloudstream4.compose.WhiteButton
 import com.lagradost.cloudstream4.compose.WhiteFilterChip
 import com.lagradost.cloudstream4.compose.isLayout
+import com.lagradost.cloudstream4.compose.liquidDialogContainerColor
+import com.lagradost.cloudstream4.compose.liquidGlass
+import com.lagradost.cloudstream4.compose.liquidGlassRimBrush
 import com.lagradost.cloudstream4.state.LogItem
 import com.lagradost.cloudstream4.state.LogLevel
 import com.lagradost.cloudstream4.state.SearchableDataState
@@ -155,8 +165,20 @@ object TestScreen : Screen {
                 if (isLayout(PHONE)) {
                     val loading = state.activeQueries > 0
                     FloatingActionButton(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = CircleShape,
+                        containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.liquidGlass(
+                            backdrop = LocalHazeState.current,
+                            shape = CircleShape,
+                            elevation = 10.dp,
+                        ),
+                        elevation = FloatingActionButtonDefaults.elevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 0.dp,
+                            focusedElevation = 0.dp,
+                            hoveredElevation = 0.dp,
+                        ),
                         onClick = {
                             if (loading) {
                                 onAction(TestAction.Cancel)
@@ -312,8 +334,12 @@ object TestScreen : Screen {
         dismiss: () -> Unit,
     ) {
         val (dismissFocus, confirmFocus) = remember { FocusRequester.createRefs() }
+        val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        val dialogShape = RoundedCornerShape(28.dp)
         AlertDialog(
-            containerColor = MaterialTheme.colorScheme.background,
+            shape = dialogShape,
+            containerColor = liquidDialogContainerColor(),
+            modifier = Modifier.border(0.75.dp, liquidGlassRimBrush(isLight = isLight), dialogShape),
             onDismissRequest = dismiss,
             title = {
                 Text(text = result.name)

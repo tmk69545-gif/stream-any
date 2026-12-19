@@ -2,9 +2,11 @@ package com.lagradost.cloudstream3.utils
 
 import android.app.Activity
 import android.app.Dialog
+import android.os.Build
 import android.text.Spanned
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowManager
 import android.widget.AbsListView
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
@@ -30,6 +32,20 @@ import com.lagradost.cloudstream3.utils.UIHelper.dismissSafe
 import com.lagradost.cloudstream3.utils.UIHelper.popupMenuNoIconsAndNoStringRes
 
 object SingleSelectionHelper {
+    private fun Dialog.applyLiquidGlassWindowBlur() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                window?.apply {
+                    addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    attributes = attributes.apply {
+                        blurBehindRadius = 28
+                    }
+                    setBackgroundBlurRadius(56)
+                }
+            } catch (_: Throwable) {
+            }
+        }
+    }
     fun Activity?.showOptionSelectStringRes(
         view: View?,
         poster: String?,
@@ -240,6 +256,7 @@ object SingleSelectionHelper {
                 .setView(binding.root)
 
         val dialog = builder.create()
+        dialog.applyLiquidGlassWindowBlur()
         dialog.show()
         showDialog(
             binding,
@@ -272,6 +289,7 @@ object SingleSelectionHelper {
                 .setView(binding.root)
 
         val dialog = builder.create()
+        dialog.applyLiquidGlassWindowBlur()
         dialog.show()
 
 
@@ -307,6 +325,7 @@ object SingleSelectionHelper {
             BottomSheetDialog(this)
         builder.setContentView(binding.root)
 
+        builder.applyLiquidGlassWindowBlur()
         builder.show()
         showDialog(
             binding,
@@ -336,6 +355,7 @@ object SingleSelectionHelper {
 
         //builder.setContentView(R.layout.bottom_selection_dialog_direct)
         builder.setContentView(binding.root)
+        builder.applyLiquidGlassWindowBlur()
         builder.show()
         showDialog(
             binding,
@@ -367,6 +387,7 @@ object SingleSelectionHelper {
 
         builder.setContentView(binding.root)
 
+        builder.applyLiquidGlassWindowBlur()
         builder.show()
         showInputDialog(
             binding,
@@ -396,6 +417,7 @@ object SingleSelectionHelper {
             dismissCallback.invoke()
         }
 
+        dialog.applyLiquidGlassWindowBlur()
         dialog.show()
     }
 }

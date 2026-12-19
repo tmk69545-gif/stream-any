@@ -1,15 +1,20 @@
 package com.lagradost.cloudstream4.compose
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -32,6 +37,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,8 +59,11 @@ fun ActionDialog(
     dismiss: () -> Unit,
     confirm: () -> Unit
 ) {
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     AlertDialog(
-        containerColor = MaterialTheme.colorScheme.background,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = liquidDialogContainerColor(),
+        modifier = Modifier.border(0.75.dp, liquidGlassRimBrush(isLight = isLight), RoundedCornerShape(28.dp)),
         onDismissRequest = dismiss,
         title = {
             if (icon == null) {
@@ -83,8 +92,8 @@ fun ActionDialog(
 @Composable
 fun SingleSelectDialog(
     modifier: Modifier = Modifier,
-    shape: Shape = AlertDialogDefaults.shape,
-    containerColor: Color = MaterialTheme.colorScheme.background,
+    shape: Shape = RoundedCornerShape(28.dp),
+    containerColor: Color = liquidDialogContainerColor(),
     iconContentColor: Color = AlertDialogDefaults.iconContentColor,
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
     icon: @Composable (() -> Unit)? = null,
@@ -121,8 +130,8 @@ fun SingleSelectDialog(
 @Composable
 fun <T> SingleSelectDialog(
     modifier: Modifier = Modifier,
-    shape: Shape = AlertDialogDefaults.shape,
-    containerColor: Color = MaterialTheme.colorScheme.background,
+    shape: Shape = RoundedCornerShape(28.dp),
+    containerColor: Color = liquidDialogContainerColor(),
     iconContentColor: Color = AlertDialogDefaults.iconContentColor,
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
     icon: @Composable (() -> Unit)? = null,
@@ -142,10 +151,11 @@ fun <T> SingleSelectDialog(
     val selectedPainter = painterResource(Res.drawable.check)
     val (dismissFocus, confirmFocus) = remember { FocusRequester.createRefs() }
 
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     AlertDialog(
         properties = properties,
         tonalElevation = tonalElevation,
-        modifier = modifier,
+        modifier = modifier.border(0.75.dp, liquidGlassRimBrush(isLight = isLight), shape),
         icon = icon,
         shape = shape,
         iconContentColor = iconContentColor,
@@ -222,10 +232,11 @@ fun <T> SinglePairSelectDialog(
 ) {
     val selected = remember { mutableStateOf(selectedKey) }
 
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     AlertDialog(
         properties = properties,
         tonalElevation = tonalElevation,
-        modifier = modifier,
+        modifier = modifier.border(0.75.dp, liquidGlassRimBrush(isLight = isLight), shape),
         icon = icon,
         shape = shape,
         iconContentColor = iconContentColor,
@@ -295,37 +306,49 @@ fun <T> SingleSelectionItem(
     selectedPainter: Painter,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val rowShape = RoundedCornerShape(14.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .rounded()
+            .defaultMinSize(minHeight = 48.dp)
+            .liquidGlassPress(interactionSource)
+            .let { base ->
+                if (isSelected) {
+                    base.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), rowShape)
+                } else {
+                    base
+                }
+            }
             .clickable(
+                interactionSource = interactionSource,
                 onClick = onClick,
-            ),
+            )
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelected) {
             Icon(
                 painter = selectedPainter,
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onBackground
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary
             )
             iconProvider?.invoke(key, text)
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(15.dp)
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
             )
         } else {
-            Spacer(modifier = Modifier.size(24.dp))
+            Spacer(modifier = Modifier.size(20.dp))
             iconProvider?.invoke(key, text)
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(15.dp)
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
             )
         }
     }
@@ -335,8 +358,8 @@ fun <T> SingleSelectionItem(
 @Composable
 fun <T> MultiSelectDialog(
     modifier: Modifier = Modifier,
-    shape: Shape = AlertDialogDefaults.shape,
-    containerColor: Color = MaterialTheme.colorScheme.background,
+    shape: Shape = RoundedCornerShape(28.dp),
+    containerColor: Color = liquidDialogContainerColor(),
     iconContentColor: Color = AlertDialogDefaults.iconContentColor,
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
     icon: @Composable (() -> Unit)? = null,
@@ -361,10 +384,11 @@ fun <T> MultiSelectDialog(
     val selectedPainter = painterResource(Res.drawable.check)
     val (dismissFocus, confirmFocus) = remember { FocusRequester.createRefs() }
 
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
     AlertDialog(
         properties = properties,
         tonalElevation = tonalElevation,
-        modifier = modifier,
+        modifier = modifier.border(0.75.dp, liquidGlassRimBrush(isLight = isLight), shape),
         icon = icon,
         shape = shape,
         iconContentColor = iconContentColor,

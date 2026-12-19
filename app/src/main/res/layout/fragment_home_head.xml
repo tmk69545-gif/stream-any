@@ -31,23 +31,51 @@
         <LinearLayout
             android:id="@+id/home_padding"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="54dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="0dp">
+            android:paddingHorizontal="12dp">
 
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/liquid_glass_capsule_clear"
+                android:elevation="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/stream_any_logo" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/google_sans"
+                    android:text="@string/app_name"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <androidx.appcompat.widget.SearchView
                 android:id="@+id/home_search"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
+                android:background="@drawable/liquid_glass_capsule_clear"
                 android:editTextColor="@color/white"
                 android:gravity="center_vertical"
                 android:iconifiedByDefault="true"
                 android:nextFocusRight="@id/home_head_profile_padding"
-                android:padding="0dp"
+                android:paddingHorizontal="4dp"
                 android:textColor="@color/white"
                 android:textColorHint="@color/white"
                 app:closeIcon="@drawable/ic_baseline_close_24"
@@ -57,11 +85,34 @@
                 app:searchIcon="@drawable/search_icon"
                 tools:ignore="RtlSymmetry" />
 
+            <FrameLayout
+                android:id="@+id/home_head_support_btt"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/liquid_glass_capsule_clear"
+                android:clickable="true"
+                android:contentDescription="@string/support_stream_any"
+                android:elevation="6dp"
+                android:focusable="true"
+                android:foreground="@drawable/rounded_select_ripple">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/support_stream_any"
+                    android:src="@drawable/ic_support_heart"
+                    app:tint="#FF4F7B" />
+            </FrameLayout>
+
             <LinearLayout
                 android:id="@+id/home_head_profile_padding"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/liquid_glass_capsule_clear"
                 android:clickable="true"
+                android:elevation="6dp"
                 android:focusable="true"
                 android:foreground="@drawable/rounded_select_ripple"
                 android:gravity="center"
@@ -70,8 +121,8 @@
 
                 <androidx.cardview.widget.CardView
                     android:id="@+id/home_head_profile_card"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:layout_gravity="center"
                     android:background="@color/transparent"
                     android:focusable="true"
@@ -110,48 +161,62 @@
         <LinearLayout
             android:id="@+id/home_preview_title_holder"
             android:layout_width="match_parent"
-            android:layout_height="100dp"
+            android:layout_height="96dp"
             android:layout_gravity="bottom"
             android:gravity="center"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
 
             <TextView
                 android:id="@+id/home_preview_bookmark"
-                android:layout_width="70dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:layout_marginStart="25dp"
-                android:layout_marginEnd="25dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/liquid_glass_capsule_clear"
+                android:drawablePadding="2dp"
+                android:elevation="6dp"
                 android:gravity="center"
+                android:minWidth="82dp"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="7dp"
                 android:text="@string/none"
-                android:textColor="?attr/white"
-                app:drawableTint="?attr/white"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                app:drawableTint="@color/white"
                 app:drawableTopCompat="@drawable/ic_baseline_add_24"
-                app:tint="?attr/white" />
+                app:tint="@color/white" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/home_preview_play"
                 style="@style/WhiteButton"
                 android:layout_width="wrap_content"
                 android:layout_gravity="center"
+                android:minWidth="128dp"
                 android:text="@string/home_play"
                 app:icon="@drawable/ic_baseline_play_arrow_24" />
 
             <TextView
                 android:id="@+id/home_preview_info"
-                android:layout_width="70dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:layout_marginStart="25dp"
-                android:layout_marginEnd="25dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/liquid_glass_capsule_clear"
+                android:drawablePadding="2dp"
+                android:elevation="6dp"
                 android:gravity="center"
+                android:minWidth="82dp"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="7dp"
                 android:text="@string/home_info"
-                android:textColor="?attr/white"
-                app:drawableTint="?attr/white"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                app:drawableTint="@color/white"
                 app:drawableTopCompat="@drawable/ic_outline_info_24"
-                app:tint="?attr/white" />
+                app:tint="@color/white" />
 
         </LinearLayout>
 
@@ -160,15 +225,67 @@
     <LinearLayout
         android:id="@+id/alternative_account_padding"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:gravity="end"
+        android:layout_height="54dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="0dp">
+        android:paddingHorizontal="12dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/liquid_glass_capsule"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="12dp">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/stream_any_logo" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/google_sans"
+                android:text="@string/app_name"
+                android:textColor="?attr/textColor"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <FrameLayout
+            android:id="@+id/alternate_home_head_support_btt"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/liquid_glass_capsule"
+            android:clickable="true"
+            android:contentDescription="@string/support_stream_any"
+            android:focusable="true"
+            android:foreground="@drawable/rounded_select_ripple">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/support_stream_any"
+                android:src="@drawable/ic_support_heart"
+                app:tint="#FF4F7B" />
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/alternate_home_head_profile_padding"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/liquid_glass_capsule"
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/rounded_select_ripple"
@@ -178,8 +295,8 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/alternate_home_head_profile_card"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_gravity="center"
                 android:background="@color/transparent"
                 android:focusable="true"

@@ -339,7 +339,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:visibility="gone"
-                            app:cardCornerRadius="@dimen/rounded_image_radius">
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="8dp">
 
                             <ImageView
                                 android:id="@+id/result_poster"
@@ -361,17 +362,19 @@
                                 android:id="@+id/result_title"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginBottom="5dp"
+                                android:layout_marginBottom="8dp"
+                                android:letterSpacing="-0.02"
                                 android:maxLines="2"
                                 android:textColor="?attr/textColor"
-                                android:textSize="20sp"
+                                android:textSize="23sp"
                                 android:textStyle="bold"
                                 tools:text="The Perfect Run The Perfect Run" />
 
                             <com.lagradost.cloudstream3.widget.FlowLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                app:itemSpacing="10dp">
+                                android:layout_marginBottom="6dp"
+                                app:itemSpacing="8dp">
 
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/result_meta_site"
@@ -417,7 +420,11 @@
                             -->
                             <FrameLayout
                                 android:layout_width="match_parent"
-                                android:layout_height="match_parent">
+                                android:layout_height="match_parent"
+                                android:layout_marginTop="6dp"
+                                android:background="@drawable/liquid_glass_card"
+                                android:paddingHorizontal="14dp"
+                                android:paddingVertical="10dp">
 
                                 <TextView
                                     android:id="@+id/result_description"
@@ -425,12 +432,12 @@
                                     android:layout_height="wrap_content"
                                     android:ellipsize="end"
                                     android:foreground="@drawable/outline_drawable"
+                                    android:lineSpacingExtra="2dp"
                                     android:maxLines="10"
                                     android:nextFocusUp="@id/result_back"
                                     android:nextFocusDown="@id/result_bookmark_Button"
-                                    android:paddingTop="5dp"
                                     android:textColor="?attr/textColor"
-                                    android:textSize="15sp"
+                                    android:textSize="14sp"
                                     tools:text="Ryan Quicksave Romano is an eccentric adventurer with a strange power: he can create a save-point in time and redo his life whenever he dies. Arriving in New Rome, the glitzy capital of sin of a rebuilding Europe, he finds the city torn between mega-corporations, sponsored heroes, superpowered criminals, and true monsters. It's a time of chaos, where potions can grant the power to rule the world and dangers lurk everywhere. " />
 
                                 <ImageView
@@ -593,7 +600,10 @@
                                 style="@style/WhiteButton"
                                 android:layout_width="match_parent"
                                 android:layout_margin="0dp"
-                                android:visibility="visible" />
+                                android:minHeight="52dp"
+                                android:stateListAnimator="@animator/liquid_touch_scale"
+                                android:visibility="visible"
+                                app:cornerRadius="26dp" />
 
                             <LinearLayout
                                 android:id="@+id/progress_group"
@@ -611,12 +621,12 @@
                                     <ImageView
                                         android:id="@+id/episode_play_icon"
                                         style="@style/ContinueWatchingPlayUnderlayProgress"
-                                        app:tint="?attr/black" />
+                                        app:tint="?attr/colorOnPrimary" />
 
                                     <com.google.android.material.progressindicator.CircularProgressIndicator
                                         android:id="@+id/result_resume_series_progress"
                                         style="@style/ContinueWatchingCircularProgress"
-                                        app:indicatorColor="?attr/iconGrayBackground"
+                                        app:indicatorColor="?attr/colorOnPrimary"
                                         app:trackColor="@color/skipOpTransparent"
                                         tools:progress="50" />
                                 </FrameLayout>
@@ -633,7 +643,7 @@
                                     android:maxLines="1"
                                     android:paddingStart="5dp"
                                     android:textAllCaps="false"
-                                    android:textColor="?attr/iconGrayBackground"
+                                    android:textColor="?attr/colorOnPrimary"
                                     android:textSize="15sp"
                                     android:textStyle="bold"
                                     android:visibility="visible"
@@ -652,7 +662,7 @@
                                     android:maxLines="1"
                                     android:paddingStart="5dp"
                                     android:textAllCaps="false"
-                                    android:textColor="?attr/iconGrayBackground"
+                                    android:textColor="?attr/colorOnPrimary"
                                     android:textSize="15sp"
                                     android:textStyle="bold"
                                     android:visibility="gone"
@@ -680,10 +690,13 @@
                                 android:layout_marginEnd="0dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
+                                android:minHeight="52dp"
                                 android:nextFocusUp="@id/result_bookmark_Button"
                                 android:nextFocusDown="@id/result_download_movie"
+                                android:stateListAnimator="@animator/liquid_touch_scale"
                                 android:text="S1E2 Episode 2"
                                 android:visibility="gone"
+                                app:cornerRadius="26dp"
                                 app:icon="@drawable/cast_ic_mini_controller_skip_next"
                                 tools:visibility="visible" />
                         </LinearLayout>
@@ -708,10 +721,13 @@
                                     android:layout_gravity="center_vertical"
                                     android:layout_marginStart="0dp"
                                     android:layout_marginEnd="0dp"
+                                    android:minHeight="52dp"
                                     android:nextFocusUp="@id/result_bookmark_Button"
                                     android:nextFocusDown="@id/result_download_movie"
+                                    android:stateListAnimator="@animator/liquid_touch_scale"
                                     android:text="@string/play_movie_button"
                                     android:visibility="visible"
+                                    app:cornerRadius="26dp"
                                     app:icon="@drawable/ic_baseline_play_arrow_24">
 
                                     <requestFocus />
@@ -884,7 +900,11 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="start"
-                                android:orientation="horizontal">
+                                android:layout_marginVertical="6dp"
+                                android:background="@drawable/liquid_glass_pill"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="6dp">
 
                                 <TextView
                                     android:id="@+id/result_next_airing"

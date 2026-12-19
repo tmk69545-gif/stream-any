@@ -4,13 +4,14 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -20,7 +21,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lagradost.cloudstream4.compose.LocalHazeState
 import com.lagradost.cloudstream4.compose.WhiteIconButton
+import com.lagradost.cloudstream4.compose.liquidGlass
+import com.lagradost.cloudstream4.compose.liquidGlassHairlineColor
 import com.lagradost.cloudstream4.generated.resources.Res
 import com.lagradost.cloudstream4.generated.resources.action_bar_up_description
 import com.lagradost.cloudstream4.generated.resources.arrow_back
@@ -97,7 +101,12 @@ fun AppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier.liquidGlass(
+            backdrop = LocalHazeState.current,
+            shape = RoundedCornerShape(0.dp),
+            borderWidth = 0.dp,
+            tintColor = backgroundColor,
+        ),
     ) {
         TopAppBar(
             // TODO @WindowInsets remove this when we have converted everything to compose
@@ -121,11 +130,14 @@ fun AppBar(
             title = titleContent,
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = backgroundColor ?: MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    elevation = if (isActionMode) 3.dp else 0.dp,
-                ),
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
             ),
             scrollBehavior = scrollBehavior,
+        )
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = liquidGlassHairlineColor(),
         )
     }
 }

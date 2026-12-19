@@ -5,17 +5,24 @@
     android:id="@+id/repository_item_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:nextFocusRight="@id/action_button"
+    android:layout_marginHorizontal="6dp"
+    android:layout_marginVertical="5dp"
+    android:background="@drawable/liquid_glass_repo_item_bg"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:nextFocusRight="@id/action_settings"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="14dp">
 
     <ImageView
         android:id="@+id/entry_icon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
         android:layout_gravity="start|center_vertical"
-        android:layout_marginEnd="16dp"
+        android:layout_marginEnd="14dp"
+        android:background="@drawable/liquid_glass_pill"
+        android:padding="7dp"
         android:scaleType="fitCenter"
         app:srcCompat="@drawable/ic_github_logo" />
 
@@ -32,22 +39,24 @@
             android:layout_height="wrap_content"
             android:textColor="?attr/textColor"
             android:textSize="16sp"
+            android:textStyle="bold"
             tools:text="Test repository" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
+            android:layout_marginTop="2dp"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/lang_icon"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="6dp"
                 android:text="🇷🇼"
-
                 android:textColor="?attr/grayTextColor"
+                android:textSize="12sp"
                 android:visibility="gone"
                 tools:visibility="visible" />
 
@@ -56,9 +65,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="6dp"
                 android:text="v1"
                 android:textColor="?attr/grayTextColor"
+                android:textSize="12sp"
                 android:visibility="gone"
                 tools:visibility="visible" />
 
@@ -67,9 +77,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="6dp"
                 android:text="100MB"
                 android:textColor="?attr/grayTextColor"
+                android:textSize="12sp"
                 android:visibility="gone"
                 tools:visibility="visible" />
 
@@ -78,10 +89,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:layout_marginEnd="5dp"
+                android:layout_marginEnd="6dp"
                 android:textColor="?attr/grayTextColor"
+                android:textSize="12sp"
                 android:visibility="gone"
-                tools:text="Votes: 10K"
+                tools:text="Rating: 0"
                 tools:visibility="visible" />
 
             <TextView
@@ -90,6 +102,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/is_adult"
                 android:textColor="@color/adultColor"
+                android:textSize="12sp"
                 android:visibility="gone"
                 tools:visibility="visible" />
 
@@ -99,18 +112,20 @@
             android:id="@+id/sub_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
             android:singleLine="true"
             android:textColor="?attr/grayTextColor"
             android:textSize="12sp"
             tools:text="https://github.com/..." />
 
         <com.google.android.material.button.MaterialButton
-            android:layout_marginTop="5dp"
-            tools:visibility="visible"
-            android:visibility="gone"
             android:id="@+id/repository_name_text"
             style="@style/SmallBlackButton"
-            tools:text="Repository name" />
+            android:layout_marginTop="6dp"
+            android:visibility="gone"
+            tools:text="Repository name"
+            tools:visibility="visible" />
     </LinearLayout>
 
     <ImageView
@@ -118,9 +133,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
-        android:layout_marginStart="10dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/liquid_glass_pill"
         android:contentDescription="@string/title_settings"
+        android:focusable="true"
+        android:padding="10dp"
         android:visibility="gone"
         app:srcCompat="@drawable/ic_baseline_tune_24"
         tools:visibility="visible" />
@@ -130,13 +147,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical|end"
-        android:layout_marginStart="10dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/liquid_glass_pill"
         android:clickable="true"
         android:contentDescription="@string/download"
         android:focusable="true"
         android:nextFocusLeft="@id/repository_item_root"
-        android:padding="12dp"
+        android:padding="10dp"
         tools:src="@drawable/ic_baseline_add_24" />
 
 </LinearLayout>

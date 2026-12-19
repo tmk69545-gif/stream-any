@@ -48,6 +48,7 @@ import androidx.core.graphics.alpha
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
+import androidx.core.view.doOnLayout
 import androidx.core.view.marginBottom
 import androidx.core.view.marginLeft
 import androidx.core.view.marginRight
@@ -79,10 +80,12 @@ import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR
 import com.lagradost.cloudstream3.ui.settings.Globals.PHONE
 import com.lagradost.cloudstream3.ui.settings.Globals.TV
+import com.lagradost.cloudstream3.ui.settings.Globals.isLandscape
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
 import com.lagradost.cloudstream3.utils.AppContextUtils.isRtl
 import com.lagradost.cloudstream3.utils.Coroutines.main
 import kotlinx.coroutines.delay
+import kotlin.math.max
 import kotlin.math.roundToInt
 import com.lagradost.cloudstream3.utils.BackPressedCallbackHelper.disableBackPressedCallback
 import com.lagradost.cloudstream3.utils.BackPressedCallbackHelper.enableBackPressedCallback
@@ -681,6 +684,72 @@ object UIHelper {
 
         popup.show()
         return popup
+    }
+
+    /**
+     * Preserves baseline bottom padding/margins while lifting portrait phone scrolling lists
+     * and floating controls cleanly above the Liquid Glass bottom navigation capsule.
+     */
+    fun applyFloatingBottomNavClearance(
+        anchorRoot: View,
+        scrollViews: List<View> = emptyList(),
+        floatingViews: List<View> = emptyList(),
+        minScrollBottomDp: Int = 104,
+        floatingExtraDp: Int = 86,
+    ) {
+        fun recordAndApply() {
+            val isPortraitPhone = !isLandscape()
+            val rootInsets = ViewCompat.getRootWindowInsets(anchorRoot)
+            val navBarBottom = rootInsets?.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
+            )?.bottom ?: 0
+            val minScrollBottomPx = minScrollBottomDp.toPx
+            val floatingExtraPx = floatingExtraDp.toPx
+
+            scrollViews.forEach { target ->
+                val baseBottom = (target.getTag(R.id.floating_nav_base_padding_bottom) as? Int)
+                    ?: target.paddingBottom.also {
+                        target.setTag(R.id.floating_nav_base_padding_bottom, it)
+                    }
+                val desiredBottom = if (isPortraitPhone) {
+                    max(baseBottom, minScrollBottomPx + navBarBottom)
+                } else {
+                    baseBottom
+                }
+                if (isPortraitPhone && target is ViewGroup && target.clipToPadding) {
+                    target.clipToPadding = false
+                }
+                if (target.paddingBottom != desiredBottom) {
+                    target.updatePadding(bottom = desiredBottom)
+                }
+            }
+
+            floatingViews.forEach { target ->
+                val lp = target.layoutParams as? MarginLayoutParams ?: return@forEach
+                val baseBottom = (target.getTag(R.id.floating_nav_base_margin_bottom) as? Int)
+                    ?: lp.bottomMargin.also {
+                        target.setTag(R.id.floating_nav_base_margin_bottom, it)
+                    }
+                val desiredBottom = if (isPortraitPhone) {
+                    baseBottom + floatingExtraPx + navBarBottom
+                } else {
+                    baseBottom
+                }
+                if (lp.bottomMargin != desiredBottom) {
+                    target.updateLayoutParams<MarginLayoutParams> {
+                        bottomMargin = desiredBottom
+                    }
+                }
+            }
+        }
+
+        anchorRoot.doOnLayout { recordAndApply() }
+        if (anchorRoot.getTag(R.id.floating_nav_clearance_registered) != true) {
+            anchorRoot.setTag(R.id.floating_nav_clearance_registered, true)
+            anchorRoot.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                recordAndApply()
+            }
+        }
     }
 }
 

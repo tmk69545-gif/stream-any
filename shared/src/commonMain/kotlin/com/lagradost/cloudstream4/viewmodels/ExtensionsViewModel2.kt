@@ -469,7 +469,7 @@ class ExtensionsViewModel2(
         info = RepositoryInfo(
             iconUrl = null,
             name = "Local plugins",
-            url = "https://github.com/recloudstream/cloudstream",
+            url = "https://github.com/tmk69545-gif/stream-any",
             description = "Locally installed plugins"
         ),
         status = RepositoryStatus.Success,

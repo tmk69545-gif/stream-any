@@ -29,6 +29,8 @@ import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.network.initClient
 import com.lagradost.cloudstream3.ui.settings.SettingsFragmentScreen.launchSafe
 import com.lagradost.cloudstream3.ui.settings.SettingsProvidersScreen.toStringRes
+import com.lagradost.cloudstream3.ui.support.SUPPORT_UPI_ID
+import com.lagradost.cloudstream3.ui.support.SupportPopupController
 import com.lagradost.cloudstream3.utils.BatteryOptimizationChecker.isAppRestricted
 import com.lagradost.cloudstream3.utils.BatteryOptimizationChecker.showRequestIgnoreBatteryOptDialog
 import com.lagradost.cloudstream3.utils.SubtitleHelper.fromTagToLanguageName
@@ -253,34 +255,34 @@ object SettingsGeneralScreen : SearchableSettings {
                 preferenceItems = persistentListOf(
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(R.string.github),
-                        subtitle = "https://github.com/recloudstream/cloudstream",
+                        subtitle = "https://github.com/tmk69545-gif/stream-any",
                         icon = painterResource(R.drawable.ic_github_logo),
                         onClick = {
-                            CloudStreamApp.openBrowser("https://github.com/recloudstream/cloudstream")
+                            CloudStreamApp.openBrowser("https://github.com/tmk69545-gif/stream-any")
                         }
                     ),
                     Preference.PreferenceItem.TextPreference(
-                        title = stringResource(R.string.lightnovel),
-                        subtitle = "https://github.com/LagradOst/QuickNovel",
-                        icon = painterResource(R.drawable.quick_novel_icon),
+                        title = stringResource(R.string.stream_any_releases),
+                        subtitle = "https://github.com/tmk69545-gif/stream-any/releases",
+                        icon = painterResource(R.drawable.mobile_arrow_down_24px),
                         onClick = {
-                            CloudStreamApp.openBrowser("https://github.com/LagradOst/QuickNovel")
+                            CloudStreamApp.openBrowser("https://github.com/tmk69545-gif/stream-any/releases")
                         }
                     ),
                     Preference.PreferenceItem.TextPreference(
-                        title = stringResource(R.string.discord),
-                        subtitle = "https://discord.gg/5Hus6fM",
-                        icon = painterResource(R.drawable.ic_baseline_discord_24),
-                        onClick = {
-                            CloudStreamApp.openBrowser("https://discord.gg/5Hus6fM")
-                        }
-                    ),
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(R.string.cs3wiki),
-                        subtitle = "https://cloudstream.miraheze.org/",
+                        title = stringResource(R.string.stream_any_issues),
+                        subtitle = "https://github.com/tmk69545-gif/stream-any/issues",
                         icon = painterResource(R.drawable.description_24px),
                         onClick = {
-                            CloudStreamApp.openBrowser("https://cloudstream.miraheze.org/")
+                            CloudStreamApp.openBrowser("https://github.com/tmk69545-gif/stream-any/issues")
+                        }
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(R.string.support_stream_any),
+                        subtitle = "UPI: $SUPPORT_UPI_ID • QR & App Pay",
+                        icon = painterResource(R.drawable.ic_support_heart),
+                        onClick = {
+                            SupportPopupController.show()
                         }
                     ),
                 )

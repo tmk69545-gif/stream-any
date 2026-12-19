@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
@@ -92,9 +94,13 @@ fun ColorDialog(
     val renderedColor = selectedColor.toColor().copy(alpha = alpha)
     var colorWheel by remember { mutableStateOf(false) }
 
+    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val dialogShape = RoundedCornerShape(28.dp)
     AlertDialog(
+        shape = dialogShape,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = liquidDialogContainerColor(),
+        modifier = Modifier.border(0.75.dp, liquidGlassRimBrush(isLight = isLight), dialogShape),
         onDismissRequest = dismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {

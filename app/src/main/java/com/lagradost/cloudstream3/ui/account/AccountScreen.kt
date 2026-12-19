@@ -18,15 +18,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -39,6 +43,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,14 +51,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.component2
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -63,23 +75,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.lagradost.cloudstream3.CloudStreamApp
+import com.lagradost.cloudstream3.CommonActivity.showToast
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.mvvm.logError
+import com.lagradost.cloudstream3.ui.account.ProfileThemeHelper.resolveProfileTheme
 import com.lagradost.cloudstream3.ui.settings.SettingsFragmentScreen.launchSafe
 import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.DataStoreHelper.Account
+import com.lagradost.cloudstream3.utils.txt
 import com.lagradost.cloudstream4.compose.ActionDialog
 import com.lagradost.cloudstream4.compose.BlackButton
 import com.lagradost.cloudstream4.compose.BlackTextField
 import com.lagradost.cloudstream4.compose.EMULATOR
+import com.lagradost.cloudstream4.compose.LocalHazeState
 import com.lagradost.cloudstream4.compose.PHONE
 import com.lagradost.cloudstream4.compose.RoundedShape
 import com.lagradost.cloudstream4.compose.TV
 import com.lagradost.cloudstream4.compose.WhiteButton
+import com.lagradost.cloudstream4.compose.WhiteIconButton
 import com.lagradost.cloudstream4.compose.circle
 import com.lagradost.cloudstream4.compose.circleBorder
 import com.lagradost.cloudstream4.compose.focusOutline
 import com.lagradost.cloudstream4.compose.isLayout
+import com.lagradost.cloudstream4.compose.liquidAtmosphericCanvas
+import com.lagradost.cloudstream4.compose.liquidDialogContainerColor
+import com.lagradost.cloudstream4.compose.liquidGlass
+import com.lagradost.cloudstream4.compose.liquidGlassPress
+import com.lagradost.cloudstream4.compose.liquidGlassRimBrush
+import com.lagradost.cloudstream4.compose.liquidGlassSurface
 import com.lagradost.cloudstream4.compose.rounded
 import com.lagradost.cloudstream4.compose.whiteOutline
 import com.lagradost.cloudstream4.state.SearchableData
@@ -88,6 +111,8 @@ import com.lagradost.cloudstream4.theme.CloudStreamPreviewTheme
 import com.mihon.material.padding
 import com.mihon.presentation.settings.widget.SwitchPreferenceWidget
 import com.mihon.presentation.settings.widget.TextPreferenceWidget
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.collections.immutable.toPersistentMap
 
 @PreviewLightDark
@@ -127,69 +152,108 @@ object AccountScreen {
     @Composable
     fun Content(
         state: AccountState,
-        onAction: (AccountAction) -> Unit
+        onAction: (AccountAction) -> Unit,
+        onApplyAppTheme: (ProfileThemePreset) -> Unit = {},
     ) {
         if (state.editAccount != null) {
             EditAccountDialog(
                 exists = state.accounts.data.containsKey(state.editAccount.keyIndex),
                 account = state.editAccount,
-                onAction = onAction
+                onAction = onAction,
+                onApplyAppTheme = onApplyAppTheme,
             )
         }
 
-        Scaffold { contentPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding),
-                horizontalAlignment = Alignment.End
-            ) {
-                val (edit, accounts) = remember { FocusRequester.createRefs() }
+        val hazeState = rememberHazeState()
+        val pageBg = MaterialTheme.colorScheme.background
+        val activeAccount = state.accounts.data[state.lastLoginKeyIndex] ?: state.accounts.data.values.firstOrNull()
+        val activeTheme = remember(activeAccount) {
+            activeAccount?.resolveProfileTheme() ?: ProfileThemeHelper.presets.first()
+        }
 
-                IconButton(
-                    onClick = {
-                        onAction(AccountAction.SetEditMode(!state.canEditAccount))
-                    }, modifier = Modifier
-                        .focusRequester(edit)
-                        .focusProperties {
-                            down = accounts
-                        }
-                        .focusOutline(shape = CircleShape)
-                ) {
-                    Icon(
-                        painter = if (state.canEditAccount) {
-                            painterResource(R.drawable.close_24px)
-                        } else {
-                            painterResource(R.drawable.edit_24px)
-                        },
-                        contentDescription = stringResource(R.string.manage_accounts)
-                    )
-                }
-                Column(
+        CompositionLocalProvider(LocalHazeState provides hazeState) {
+            Scaffold(containerColor = pageBg) { contentPadding ->
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .liquidAtmosphericCanvas(
+                            accentColor = activeTheme.primaryColor,
+                            secondaryColor = activeTheme.secondaryColor,
+                        )
+                        .hazeSource(hazeState)
+                        .padding(contentPadding)
                 ) {
-                    Text(
-                        text = if (state.canEditAccount) stringResource(R.string.manage_accounts) else stringResource(
-                            R.string.select_an_account
-                        ),
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(MaterialTheme.padding.large)
-                    )
+                    val (edit, accounts) = remember { FocusRequester.createRefs() }
 
-                    AccountsRow(
-                        state = state, onAction = onAction,
+                    Column(
                         modifier = Modifier
-                            .focusRequester(accounts)
-                            .focusProperties {
-                                up = edit
-                            })
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Spacer(modifier = Modifier.height(52.dp))
+                        Text(
+                            text = if (state.canEditAccount) stringResource(R.string.manage_accounts) else stringResource(
+                                R.string.select_an_account
+                            ),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .liquidGlassSurface(
+                                    shape = CircleShape,
+                                    tintColor = activeTheme.primaryColor.copy(alpha = 0.16f),
+                                )
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = "${stringResource(R.string.profile_theme_title)} • ${activeTheme.name}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = activeTheme.secondaryColor,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(22.dp))
 
-                    Spacer(modifier = Modifier.height(100.dp))
+                        AccountsRow(
+                            state = state, onAction = onAction,
+                            modifier = Modifier
+                                .focusRequester(accounts)
+                                .focusProperties {
+                                    up = edit
+                                })
+
+                        Spacer(modifier = Modifier.height(80.dp))
+                    }
+
+                    WhiteIconButton(
+                        glass = true,
+                        onClick = {
+                            onAction(AccountAction.SetEditMode(!state.canEditAccount))
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(16.dp)
+                            .focusRequester(edit)
+                            .focusProperties {
+                                down = accounts
+                            }
+                    ) {
+                        Icon(
+                            painter = if (state.canEditAccount) {
+                                painterResource(R.drawable.close_24px)
+                            } else {
+                                painterResource(R.drawable.edit_24px)
+                            },
+                            contentDescription = stringResource(R.string.manage_accounts)
+                        )
+                    }
                 }
             }
         }
@@ -290,7 +354,8 @@ object AccountScreen {
     fun EditAccountDialog(
         exists: Boolean,
         account: Account,
-        onAction: (AccountAction) -> Unit
+        onAction: (AccountAction) -> Unit,
+        onApplyAppTheme: (ProfileThemePreset) -> Unit = {},
     ) {
         val selectFileSelector =
             rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -325,8 +390,19 @@ object AccountScreen {
         }
 
         val isTv = isLayout(TV)
+        val context = LocalContext.current
+        val selectedTheme = remember(account) { account.resolveProfileTheme() }
+        val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        val dialogShape = RoundedCornerShape(28.dp)
+
         AlertDialog(
-            containerColor = MaterialTheme.colorScheme.background,
+            shape = dialogShape,
+            containerColor = liquidDialogContainerColor(),
+            modifier = Modifier.border(
+                0.75.dp,
+                liquidGlassRimBrush(isLight = isLight),
+                dialogShape,
+            ),
             confirmButton = {
                 if (exists) {
                     WhiteButton(text = stringResource(R.string.delete)) {
@@ -404,6 +480,83 @@ object AccountScreen {
                         ),
                         placeHolder = stringResource(R.string.name)
                     )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .liquidGlassSurface(
+                                shape = RoundedCornerShape(20.dp),
+                                tintColor = selectedTheme.primaryColor.copy(alpha = if (isLight) 0.09f else 0.12f),
+                            )
+                            .padding(14.dp),
+                        horizontalAlignment = Alignment.Start,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.profile_theme_title),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            )
+                            Text(
+                                text = selectedTheme.name,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = selectedTheme.secondaryColor,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            ProfileThemeHelper.presets.forEach { preset ->
+                                val isThemeSelected = selectedTheme.index == preset.index
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(preset.primaryColor, preset.secondaryColor)
+                                            ),
+                                            CircleShape,
+                                        )
+                                        .border(
+                                            width = if (isThemeSelected) 2.5.dp else 1.dp,
+                                            color = if (isThemeSelected) Color.White else Color.White.copy(alpha = 0.35f),
+                                            shape = CircleShape,
+                                        )
+                                        .clickable {
+                                            val updated = if (account.customImage == null) {
+                                                account.copy(
+                                                    defaultImageIndex = preset.index % DataStoreHelper.profileImages.size,
+                                                    profileThemeIndex = preset.index,
+                                                )
+                                            } else {
+                                                account.copy(profileThemeIndex = preset.index)
+                                            }
+                                            onAction(AccountAction.EditAccount(updated))
+                                        },
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        BlackButton(
+                            text = stringResource(R.string.profile_theme_sync_app),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                onAction(AccountAction.SaveAccount(account))
+                                showToast(txt(R.string.profile_theme_applied, selectedTheme.name))
+                                onApplyAppTheme(selectedTheme)
+                            },
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     var selectProfileImage by remember { mutableStateOf(false) }
 
@@ -499,33 +652,31 @@ object AccountScreen {
             }
 
             var hasFocus by remember { mutableStateOf(false) }
-            val size = 100.dp
-            val innerPadding by animateDpAsState(
-                targetValue = if (hasFocus || isLayout(PHONE or EMULATOR)) 0.dp else MaterialTheme.padding.extraSmall,
-            )
+            val interactionSource = remember { MutableInteractionSource() }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .width(size)
+                    .width(124.dp)
+                    .liquidGlassPress(interactionSource, pressedScale = 0.96f)
+                    .liquidGlassSurface(shape = RoundedCornerShape(24.dp))
                     .onFocusChanged { newFocus ->
                         hasFocus = newFocus.hasFocus
                     }
+                    .clickable(interactionSource = interactionSource, indication = null) {
+                        onAction(AccountAction.NewAccount)
+                    }
+                    .padding(horizontal = 10.dp, vertical = 14.dp)
             ) {
-                val interactionSource = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
-                        .clickable(interactionSource = interactionSource, indication = null) {
-                            onAction(AccountAction.NewAccount)
-                        }
-                        .size(size)
-                        .padding(innerPadding)
+                        .size(84.dp)
                         .border(
-                            2.dp,
-                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.2f),
+                            1.5.dp,
+                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.22f),
                             CircleShape
                         )
                         .circle()
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .background(Color.White.copy(alpha = 0.08f))
                         .whiteOutline(hasFocus = hasFocus, shape = CircleShape)
                         .indication(
                             interactionSource = interactionSource,
@@ -537,13 +688,13 @@ object AccountScreen {
                         painter = painterResource(R.drawable.add_24px),
                         contentDescription = stringResource(R.string.add_account),
                         tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(32.dp)
                     )
                 }
-                Spacer(Modifier.height(MaterialTheme.padding.small))
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.add_account),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                     textAlign = TextAlign.Center,
                 )
             }
@@ -564,7 +715,8 @@ object AccountScreen {
     @Composable
     fun EnterPinDialog(expected: String, onDismissRequest: (() -> Unit), onCorrect: (() -> Unit)) {
         AlertDialog(
-            containerColor = MaterialTheme.colorScheme.background,
+            shape = RoundedCornerShape(28.dp),
+            containerColor = liquidDialogContainerColor(),
             onDismissRequest = onDismissRequest,
             confirmButton = {},
             dismissButton = {
@@ -605,7 +757,8 @@ object AccountScreen {
     fun SetPinDialog(onDismissRequest: (() -> Unit), onSet: ((String) -> Unit)) {
         var inputText by remember { mutableStateOf("") }
         AlertDialog(
-            containerColor = MaterialTheme.colorScheme.background,
+            shape = RoundedCornerShape(28.dp),
+            containerColor = liquidDialogContainerColor(),
             onDismissRequest = onDismissRequest,
             confirmButton = {
                 if (inputText.length == 4) {
@@ -651,7 +804,8 @@ object AccountScreen {
     fun SetUrlDialog(onDismissRequest: (() -> Unit), onSet: ((String) -> Unit)) {
         var inputText by remember { mutableStateOf("") }
         AlertDialog(
-            containerColor = MaterialTheme.colorScheme.background,
+            shape = RoundedCornerShape(28.dp),
+            containerColor = liquidDialogContainerColor(),
             onDismissRequest = onDismissRequest,
             confirmButton = {
                 WhiteButton(
@@ -686,7 +840,8 @@ object AccountScreen {
     ) {
         AlertDialog(
             properties = DialogProperties(usePlatformDefaultWidth = false),
-            containerColor = MaterialTheme.colorScheme.background,
+            shape = RoundedCornerShape(28.dp),
+            containerColor = liquidDialogContainerColor(),
             onDismissRequest = onDismissRequest,
             confirmButton = { },
             dismissButton = {
@@ -740,44 +895,63 @@ object AccountScreen {
     ) {
         val image = account.customImage
             ?: DataStoreHelper.profileImages[account.defaultImageIndex % DataStoreHelper.profileImages.size]
+        val theme = remember(account) { account.resolveProfileTheme() }
 
         val interactionSource = remember { MutableInteractionSource() }
         var hasFocus by remember { mutableStateOf(false) }
-        val size = 100.dp
-        val innerPadding by animateDpAsState(
-            targetValue = if (hasFocus || isLayout(PHONE or EMULATOR)) 0.dp else MaterialTheme.padding.extraSmall,
-        )
+        val cardWidth = if (showName) 124.dp else 96.dp
+        val avatarSize = if (showName) 84.dp else 80.dp
         val focusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) {
             if (selected) {
                 focusRequester.requestFocus()
             }
         }
+        val cardShape = RoundedCornerShape(24.dp)
+        val haloBrush = Brush.linearGradient(listOf(theme.primaryColor, theme.secondaryColor))
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .width(size)
+                .width(cardWidth)
                 .focusRequester(focusRequester)
                 .onFocusChanged { newFocus ->
                     hasFocus = newFocus.hasFocus
                 }
+                .liquidGlassPress(interactionSource, pressedScale = 0.96f)
+                .let { base ->
+                    if (showName) {
+                        base.liquidGlassSurface(
+                            shape = cardShape,
+                            tintColor = if (selected) theme.primaryColor.copy(alpha = 0.16f) else null,
+                            borderWidth = if (selected) 1.25.dp else 0.75.dp,
+                        )
+                    } else {
+                        base
+                    }
+                }
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                )
+                .padding(horizontal = if (showName) 10.dp else 4.dp, vertical = if (showName) 14.dp else 4.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(size)
-                    .combinedClickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = onClick,
-                        onLongClick = onLongClick
+                    .size(avatarSize)
+                    .border(
+                        width = if (selected) 2.5.dp else 1.5.dp,
+                        brush = haloBrush,
+                        shape = CircleShape,
                     )
-                    .padding(innerPadding),
+                    .padding(3.dp),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
                     model = image,
                     modifier = Modifier
-                        .circleBorder(size)
+                        .circleBorder(avatarSize - 6.dp)
                         .whiteOutline(hasFocus = hasFocus, shape = CircleShape)
                         .indication(interactionSource = interactionSource, indication = ripple()),
                     contentDescription = account.name,
@@ -793,21 +967,15 @@ object AccountScreen {
                     Box(
                         contentAlignment = Alignment.TopEnd, modifier = Modifier
                             .fillMaxSize()
-                            .padding(
-                                MaterialTheme.padding.extraSmall
-                            )
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.video_locked),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier
-                                .size(22.dp + MaterialTheme.padding.extraSmall * 2)
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = CircleShape
-                                )
-                                .padding(MaterialTheme.padding.extraSmall)
+                                .size(24.dp)
+                                .liquidGlassSurface(shape = CircleShape)
+                                .padding(4.dp)
                         )
                     }
                 }
@@ -820,22 +988,30 @@ object AccountScreen {
                     Icon(
                         painter = painterResource(R.drawable.edit_24px),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(36.dp),
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp),
                     )
                 }
             }
             if (showName) {
-                Spacer(Modifier.height(MaterialTheme.padding.small))
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = account.name,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = theme.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = theme.secondaryColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-
         }
     }
 

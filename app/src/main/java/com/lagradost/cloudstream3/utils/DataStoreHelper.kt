@@ -94,6 +94,7 @@ object DataStoreHelper {
         R.drawable.profile_bg_purple,
         R.drawable.profile_bg_red,
         R.drawable.profile_bg_teal,
+        R.drawable.profile_bg_emerald,
     )
 
     private var searchPreferenceProvidersStrings: List<String> by UserPreferenceDelegate(
@@ -171,6 +172,7 @@ object DataStoreHelper {
         @JsonProperty("customImage") @SerialName("customImage") val customImage: String? = null,
         @JsonProperty("defaultImageIndex") @SerialName("defaultImageIndex") val defaultImageIndex: Int,
         @JsonProperty("lockPin") @SerialName("lockPin") val lockPin: String? = null,
+        @JsonProperty("profileThemeIndex") @SerialName("profileThemeIndex") val profileThemeIndex: Int? = null,
     ) {
         @get:JsonIgnore
         val image get() = customImage?.let { UiImage.Image(it) } ?:

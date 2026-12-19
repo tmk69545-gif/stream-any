@@ -82,6 +82,7 @@ import com.lagradost.cloudstream3.utils.EmptyEvent
 import com.lagradost.cloudstream3.utils.SubtitleHelper.getFlagFromIso
 import com.lagradost.cloudstream3.utils.TvChannelUtils
 import com.lagradost.cloudstream3.utils.UIHelper.dismissSafe
+import com.lagradost.cloudstream3.utils.UIHelper.applyFloatingBottomNavClearance
 import com.lagradost.cloudstream3.utils.UIHelper.fixSystemBarsPadding
 import com.lagradost.cloudstream3.utils.UIHelper.getSpanCount
 import com.lagradost.cloudstream3.utils.UIHelper.navigate
@@ -666,6 +667,13 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(
             padBottom = isLandscape(),
             padLeft = isLayout(TV or EMULATOR)
         )
+        applyFloatingBottomNavClearance(
+            anchorRoot = view,
+            scrollViews = listOfNotNull(binding?.homeMasterRecycler),
+            floatingViews = listOfNotNull(binding?.homeApiFab, binding?.homeRandom),
+            minScrollBottomDp = 104,
+            floatingExtraDp = 86,
+        )
 
         // Fix grid
         configEvent.invoke()
@@ -708,6 +716,12 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(
                 )
                 showToast(R.string.action_reload, Toast.LENGTH_SHORT)
             }
+
+            root.postDelayed({
+                if (isAdded && view != null) {
+                    HomeGuideController.maybeShowFirstLaunch()
+                }
+            }, 650L)
 
             homePreviewSearchButton.setOnClickListener { _ ->
                 // Open blank screen.

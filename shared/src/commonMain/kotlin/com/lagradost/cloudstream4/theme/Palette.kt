@@ -3,8 +3,8 @@ package com.lagradost.cloudstream4.theme
 import androidx.compose.ui.graphics.Color
 
 enum class CloudStreamPrimaryColor(val color: Color) {
-    NORMAL(Color(0xFF3D50FA)),
-    BLUE(Color(0xFF5664B7)),
+    NORMAL(Color(0xFF0091FF)),
+    BLUE(Color(0xFF0088FF)),
     PURPLE(Color(0xFF6200EA)),
     GREEN(Color(0xFF00BFA5)),
     GREEN_APPLE(Color(0xFF48E484)),
@@ -23,37 +23,37 @@ enum class CloudStreamPrimaryColor(val color: Color) {
     DANDELION_YELLOW(Color(0xFFF5BB00)),
     COOL_BLUE(Color(0xFF408CAC)),
     LAVENDER(Color(0xFF6F55AF)),
-    DYNAMIC(Color(0xFF3D50FA)),
-    DYNAMIC_TWO(Color(0xFF3D50FA)),
+    DYNAMIC(Color(0xFF0091FF)),
+    DYNAMIC_TWO(Color(0xFF0091FF)),
 }
 
 
 internal object CloudStreamPalette {
-    // Default dark (AppTheme / Black)
-    val Primary = Color(0xFF3D50FA)
-    val PrimaryDark = Color(0xFF3700B3)
-    val Ongoing = Color(0xFFF53B66)
+    // Apple HIG Dark Base & Elevated hierarchy
+    val Primary = Color(0xFF0091FF)
+    val PrimaryDark = Color(0xFF0066CC)
+    val Ongoing = Color(0xFFFF375F)
 
-    val DarkPrimaryGrayBg = Color(0xFF2B2C30)
-    val DarkBlackBg = Color(0xFF111111)
-    val DarkIconGrayBg = Color(0xFF1C1C20)
-    val DarkBoxItemBg = Color(0xFF161616)
-    val DarkText = Color(0xFFE9EAEE)
-    val DarkGrayText = Color(0xFF9BA0A4)
-    val DarkIcon = Color(0xFF9BA0A6)
+    val DarkPrimaryGrayBg = Color(0xFF2C2C2E)
+    val DarkBlackBg = Color(0xFF0B0B0F)
+    val DarkIconGrayBg = Color(0xFF1C1C1E)
+    val DarkBoxItemBg = Color(0xFF161619)
+    val DarkText = Color(0xFFF5F5F7)
+    val DarkGrayText = Color(0xFF98989F)
+    val DarkIcon = Color(0xFFA1A1AA)
 
     // Amoled
     val AmoledBlack = Color(0xFF000000)
-    val AmoledNearBlack = Color(0xFF121212)
+    val AmoledNearBlack = Color(0xFF161618)
 
-    // Light
-    val LightPrimaryGrayBg = Color(0xFFF1F1F1)
-    val LightBlackBg = Color(0xFFFFFFFF)
-    val LightIconGrayBg = Color(0xFFEEEEEE)
-    val LightBoxItemBg = Color(0xFFEEEEEE)
-    val LightText = Color(0xFF202125)
-    val LightGrayText = Color(0xFF5F6267)
-    val LightIcon = Color(0xFF5F6267)
+    // Apple HIG Light Grouped Ground (#F2F2F7) + Crisp Elevated Cards (#FFFFFF)
+    val LightPrimaryGrayBg = Color(0xFFE5E5EA)
+    val LightBlackBg = Color(0xFFF2F2F7)
+    val LightIconGrayBg = Color(0xFFFFFFFF)
+    val LightBoxItemBg = Color(0xFFFFFFFF)
+    val LightText = Color(0xFF1C1C1E)
+    val LightGrayText = Color(0xFF636366)
+    val LightIcon = Color(0xFF636366)
 
     // Dracula
     val DraculaPrimaryGrayBg = Color(0xFF414450)

@@ -157,7 +157,15 @@ class AccountSelectActivity2 : FragmentActivity(), BiometricCallback {
                 navigateToMainActivity()
             }
             CloudStreamThemeAppSettings {
-                AccountScreen.Content(state, viewModel::onAction)
+                AccountScreen.Content(
+                    state = state,
+                    onAction = viewModel::onAction,
+                    onApplyAppTheme = { preset ->
+                        ProfileThemeHelper.applyProfileThemeToApp(this, preset)
+                        CommonActivity.activity?.recreate()
+                        recreate()
+                    },
+                )
             }
         }
     }

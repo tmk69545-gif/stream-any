@@ -12,6 +12,11 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.lagradost.cloudstream4.compose.LocalLiquidGlassCapabilities
+import com.lagradost.cloudstream4.compose.rememberLiquidGlassCapabilities
+import dev.chrisbanes.haze.ExperimentalHazeApi
+import dev.chrisbanes.haze.glass.GlassAccessibilitySettings
+import dev.chrisbanes.haze.glass.LocalGlassAccessibilitySettings
 
 enum class CloudStreamThemeMode {
     /** "Black" standard dark, #111111 backgrounds */
@@ -84,6 +89,8 @@ private fun CloudStreamColorScheme.toMaterial3ColorScheme() = if (isLight) {
         onSurface = onBackground,
         onSurfaceVariant = onSurfaceVariant,
         onPrimary = Color.White,
+        error = Color(0xFFFF383C),
+        onError = Color.White,
     )
 } else {
     darkColorScheme(
@@ -96,6 +103,8 @@ private fun CloudStreamColorScheme.toMaterial3ColorScheme() = if (isLight) {
         onSurface = onBackground,
         onSurfaceVariant = onSurfaceVariant,
         onPrimary = Color.White,
+        error = Color(0xFFFF4245),
+        onError = Color.White,
     )
 }
 
@@ -114,6 +123,7 @@ fun CloudStreamPreviewTheme(content: @Composable () -> Unit) {
     CloudStreamTheme(content = content)
 }
 
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun CloudStreamTheme(
     mode: CloudStreamThemeMode = CloudStreamThemeMode.FollowSystem,
@@ -122,8 +132,20 @@ fun CloudStreamTheme(
 ) {
     val csColors = modeToTheme(mode, primaryColor)
     val globalTransition = rememberInfiniteTransition(label = "GlobalSharedTransition")
+    val glassCapabilities = rememberLiquidGlassCapabilities()
+    val hazeAccessibility = remember(glassCapabilities) {
+        GlassAccessibilitySettings(
+            reduceTransparency = glassCapabilities.reduceTransparency,
+            increaseContrast = glassCapabilities.increaseContrast,
+            showBorders = glassCapabilities.increaseContrast,
+        )
+    }
     // We do not provide csColors as a global, because people should use MaterialTheme directly instead
-    CompositionLocalProvider(LocalSharedInfiniteTransition provides globalTransition) {
+    CompositionLocalProvider(
+        LocalSharedInfiniteTransition provides globalTransition,
+        LocalLiquidGlassCapabilities provides glassCapabilities,
+        LocalGlassAccessibilitySettings provides hazeAccessibility,
+    ) {
         MaterialTheme(
             colorScheme = csColors.toMaterial3ColorScheme(),
             content = content,

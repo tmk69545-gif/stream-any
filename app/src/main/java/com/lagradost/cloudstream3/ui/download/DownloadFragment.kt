@@ -47,6 +47,7 @@ import com.lagradost.cloudstream3.utils.BackPressedCallbackHelper.detachBackPres
 import com.lagradost.cloudstream3.utils.DOWNLOAD_EPISODE_CACHE
 import com.lagradost.cloudstream3.utils.DataStore.getFolderName
 import com.lagradost.cloudstream3.utils.UIHelper.dismissSafe
+import com.lagradost.cloudstream3.utils.UIHelper.applyFloatingBottomNavClearance
 import com.lagradost.cloudstream3.utils.UIHelper.fixSystemBarsPadding
 import com.lagradost.cloudstream3.utils.UIHelper.hideKeyboard
 import com.lagradost.cloudstream3.utils.UIHelper.navigate
@@ -81,6 +82,16 @@ class DownloadFragment : BaseFragment<FragmentDownloadsBinding>(
             view,
             padBottom = isLandscape(),
             padLeft = isLayout(TV or EMULATOR)
+        )
+        applyFloatingBottomNavClearance(
+            anchorRoot = view,
+            scrollViews = listOfNotNull(binding?.downloadList),
+            floatingViews = listOfNotNull(
+                binding?.downloadQueueButton,
+                binding?.downloadStreamButton?.parent as? View,
+            ),
+            minScrollBottomDp = 148,
+            floatingExtraDp = 86,
         )
     }
 

@@ -6,18 +6,25 @@ import android.os.Bundle
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -25,6 +32,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.NonRestartableComposable
@@ -44,11 +53,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -73,18 +86,29 @@ import com.lagradost.cloudstream3.CommonActivity.activity
 import com.lagradost.cloudstream3.CommonActivity.showToast
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.mvvm.logError
+import com.lagradost.cloudstream3.ui.account.AccountSelectActivity2
+import com.lagradost.cloudstream3.ui.account.ProfileThemeHelper.resolveProfileTheme
+import com.lagradost.cloudstream3.ui.support.SUPPORT_UPI_ID
+import com.lagradost.cloudstream3.ui.support.SupportPopupController
 import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.DataStoreHelper.profileImages
 import com.lagradost.cloudstream3.utils.GitInfo.currentCommitHash
 import com.lagradost.cloudstream3.utils.UIHelper.clipboardHelper
 import com.lagradost.cloudstream3.utils.UIHelper.navigate
 import com.lagradost.cloudstream3.utils.txt
+import com.lagradost.cloudstream4.compose.LocalHazeState
 import com.lagradost.cloudstream4.compose.Screen
 import com.lagradost.cloudstream4.compose.TV
 import com.lagradost.cloudstream4.compose.circleBorder
 import com.lagradost.cloudstream4.compose.focusOutline
 import com.lagradost.cloudstream4.compose.isLayout
+import com.lagradost.cloudstream4.compose.liquidAtmosphericCanvas
+import com.lagradost.cloudstream4.compose.liquidGlassHairlineColor
+import com.lagradost.cloudstream4.compose.liquidGlassPress
+import com.lagradost.cloudstream4.compose.liquidGlassSurface
 import com.lagradost.cloudstream4.theme.CloudStreamPreviewTheme
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.mihon.material.padding
 import com.mihon.presentation.settings.SearchableSettings
 import com.mihon.presentation.settings.SettingSearchResults
@@ -219,79 +243,253 @@ object SettingsFragmentScreen : Screen {
             }
         }
 
-        Scaffold { _ ->
-            Column(modifier = Modifier.verticalScroll(outerListState)) {
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.small))
+        val hazeState = rememberHazeState()
+        val pageBg = MaterialTheme.colorScheme.background
+        val isLight = pageBg.luminance() > 0.5f
 
-                val default = DataStoreHelper.getDefaultAccount(
-                    LocalContext.current
-                )
-                val flow by DataStoreHelper.selectedAccountNumberFlow.collectAsState()
-                val account = remember(flow) {
-                    DataStoreHelper.getCurrentAccount() ?: default
-                }
+        val default = DataStoreHelper.getDefaultAccount(LocalContext.current)
+        val flow by DataStoreHelper.selectedAccountNumberFlow.collectAsState()
+        val account = remember(flow) {
+            DataStoreHelper.getCurrentAccount() ?: default
+        }
+        val activeTheme = remember(account) { account.resolveProfileTheme() }
 
-                Row(
+        CompositionLocalProvider(LocalHazeState provides hazeState) {
+            Scaffold(containerColor = pageBg) { innerPadding ->
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .focusOutline()
-                        .clickable {
-                            activity.navigate(
-                                R.id.accountSelectActivity,
-                                Bundle().apply { putBoolean("isFromMainActivity", true) }
-                            )
-                        }
-                        .padding(
-                            vertical = MaterialTheme.padding.large,
-                            horizontal = MaterialTheme.padding.medium
+                        .liquidAtmosphericCanvas(
+                            accentColor = activeTheme.primaryColor,
+                            secondaryColor = activeTheme.secondaryColor,
                         )
                 ) {
-                    val image =
-                        account.customImage ?: profileImages.getOrNull(account.defaultImageIndex)
-                        ?: profileImages.first()
+                    Column(
+                        modifier = Modifier
+                            .verticalScroll(outerListState)
+                            .padding(top = innerPadding.calculateTopPadding())
+                    ) {
+                        Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
 
-                    AsyncImage(
-                        contentScale = ContentScale.Crop,
-                        model = image,
-                        modifier = Modifier.circleBorder(50.dp),
-                        contentDescription = null,
-                    )
-                    Spacer(modifier = Modifier.width(MaterialTheme.padding.medium))
-                    Column {
-                        Text(
-                            text = account.name,
-                            style = MaterialTheme.typography.titleLarge,
+                        val profileCardShape = RoundedCornerShape(24.dp)
+                        val haloBrush = Brush.linearGradient(
+                            listOf(activeTheme.primaryColor, activeTheme.secondaryColor)
                         )
-                        Text(
-                            text = stringResource(R.string.title_settings),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.small))
-                SettingsSearch(textFieldState = textFieldState)
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.small))
-
-                SettingSearchResults(
-                    nestedScrollConnection = parentFirstScrollConnection,
-                    searchKey = textFieldState.text.toString(),
-                    deferredItems = ::generateSearchItems,
-                    onItemClick = { item ->
-                        SearchableSettings.highlightKey = item.highlightKey
-                        activity?.navigate(item.navigation)
-                    }, empty = {
                         Column(
                             modifier = Modifier
-                                .nestedScroll(parentFirstScrollConnection)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .liquidGlassSurface(
+                                    shape = profileCardShape,
+                                    tintColor = activeTheme.primaryColor.copy(alpha = if (isLight) 0.11f else 0.14f),
+                                    elevation = 8.dp,
+                                    borderWidth = 0.85.dp,
+                                )
+                                .focusOutline(shape = profileCardShape)
+                                .clickable {
+                                    activity.navigate(
+                                        R.id.accountSelectActivity,
+                                        Bundle().apply { putBoolean(AccountSelectActivity2.IS_FROM_MAIN_ACTIVITY, true) }
+                                    )
+                                }
+                                .padding(vertical = 16.dp, horizontal = 16.dp)
                         ) {
-                            screens.forEach { settingsTab ->
-                                SettingsTab(settingsTab)
-                            }
-                            BuildStamp()
-                        }
-                    })
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val image =
+                                    account.customImage ?: profileImages.getOrNull(account.defaultImageIndex)
+                                    ?: profileImages.first()
 
+                                Box(
+                                    modifier = Modifier
+                                        .size(62.dp)
+                                        .border(2.dp, haloBrush, CircleShape)
+                                        .padding(3.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AsyncImage(
+                                        contentScale = ContentScale.Crop,
+                                        model = image,
+                                        modifier = Modifier.circleBorder(54.dp),
+                                        contentDescription = null,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(MaterialTheme.padding.medium))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = account.name,
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(activeTheme.primaryColor.copy(alpha = 0.22f), CircleShape)
+                                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                                    ) {
+                                        Text(
+                                            text = "${stringResource(R.string.profile_theme_title)} • ${activeTheme.name}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                            color = activeTheme.secondaryColor,
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .liquidGlassSurface(shape = CircleShape)
+                                        .clickable {
+                                            activity.navigate(
+                                                R.id.accountSelectActivity,
+                                                Bundle().apply { putBoolean(AccountSelectActivity2.IS_FROM_MAIN_ACTIVITY, true) }
+                                            )
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.switch_profile),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .liquidGlassSurface(
+                                            shape = CircleShape,
+                                            tintColor = activeTheme.primaryColor.copy(alpha = 0.22f),
+                                        )
+                                        .clickable {
+                                            activity.navigate(
+                                                R.id.accountSelectActivity,
+                                                Bundle().apply { putBoolean(AccountSelectActivity2.IS_EDITING_FROM_MAIN_ACTIVITY, true) }
+                                            )
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.profile_theme_title),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = activeTheme.secondaryColor,
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        val supportInteraction = remember { MutableInteractionSource() }
+                        val supportShape = RoundedCornerShape(20.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .liquidGlassPress(supportInteraction, pressedScale = 0.98f)
+                                .liquidGlassSurface(
+                                    shape = supportShape,
+                                    tintColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.12f else 0.16f),
+                                    elevation = 4.dp,
+                                )
+                                .clickable(interactionSource = supportInteraction, indication = null) {
+                                    SupportPopupController.show()
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_support_heart),
+                                    contentDescription = null,
+                                    tint = Color(0xFFFF375F),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.support_stream_any),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                )
+                                Text(
+                                    text = "UPI: $SUPPORT_UPI_ID • QR & App Pay",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = "QR",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        SettingsSearch(textFieldState = textFieldState)
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        val cardShape = RoundedCornerShape(20.dp)
+                        SettingSearchResults(
+                            nestedScrollConnection = parentFirstScrollConnection,
+                            searchKey = textFieldState.text.toString(),
+                            deferredItems = ::generateSearchItems,
+                            onItemClick = { item ->
+                                SearchableSettings.highlightKey = item.highlightKey
+                                activity?.navigate(item.navigation)
+                            }, empty = {
+                                Column(
+                                    modifier = Modifier
+                                        .nestedScroll(parentFirstScrollConnection)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                            .liquidGlassSurface(
+                                                shape = cardShape,
+                                                borderWidth = 0.75.dp,
+                                            )
+                                    ) {
+                                        screens.forEachIndexed { index, settingsTab ->
+                                            SettingsTab(settingsTab)
+                                            if (index < screens.lastIndex) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(start = 56.dp),
+                                                    thickness = 0.5.dp,
+                                                    color = liquidGlassHairlineColor(),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    BuildStamp()
+                                    Spacer(
+                                        modifier = Modifier
+                                            .navigationBarsPadding()
+                                            .height(96.dp)
+                                    )
+                                }
+                            })
+                    }
+                }
             }
         }
     }
@@ -333,7 +531,11 @@ object SettingsFragmentScreen : Screen {
             lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp - 12.dp * focusProgress)
+                .padding(horizontal = 16.dp)
+                .liquidGlassSurface(
+                    shape = CircleShape,
+                    elevation = 4.dp,
+                )
                 .focusOutline(enabled = isTv, CircleShape)
                 .onFocusChanged { newFocus ->
                     hasFocus = newFocus.hasFocus
@@ -363,17 +565,17 @@ object SettingsFragmentScreen : Screen {
             },
             shape = CircleShape,
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedLeadingIconColor = MaterialTheme.colorScheme.onBackground,
-                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onBackground,
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 focusedTrailingIconColor = MaterialTheme.colorScheme.onBackground,
-                focusedLeadingIconColor = MaterialTheme.colorScheme.onBackground,
+                focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
                 focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                cursorColor = MaterialTheme.colorScheme.onBackground,
+                cursorColor = MaterialTheme.colorScheme.primary,
             ),
             leadingIcon = {
                 Crossfade(

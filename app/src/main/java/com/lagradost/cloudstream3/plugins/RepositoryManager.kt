@@ -97,8 +97,208 @@ data class PluginWrapper(
 
 object RepositoryManager {
     const val ONLINE_PLUGINS_FOLDER = "Extensions"
+    const val MEGIX_REPO_NAME = "Megix Repo(Hindi & English)"
+    const val MEGIX_REPO_URL = "https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/CS.json"
+    private const val REMOVED_PREBUILT_REPOSITORIES_KEY = "REMOVED_PREBUILT_REPOSITORIES"
+
+    private val INBUILT_REPOSITORIES: Array<RepositoryData> = arrayOf(
+        RepositoryData(
+            iconUrl = "https://wsrv.nl/?url=https://avatars.githubusercontent.com/u/91174352&mask=circle",
+            name = MEGIX_REPO_NAME,
+            url = MEGIX_REPO_URL,
+            description = "Hindi and English • Pre-installed",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Cloudstream providers repository",
+            url = "https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json",
+            description = "Cloudstream extension Repository",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Mega repository",
+            url = "https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json",
+            description = "Add all repositories easily.",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/Icons/RepoIcon.png",
+            name = "Phisher Repo",
+            url = "https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/repo.json",
+            description = "Phisher Repository",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/Abodabodd/re-3arabi/refs/heads/main/icon.png",
+            name = "3rabi عربي",
+            url = "https://raw.githubusercontent.com/Abodabodd/re-3arabi/refs/heads/main/repo",
+            description = "مشاهدة الافلام والمسلسلات تجربة خالية من الاعلانات",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Turkish Providers Repository | @KekikAkademi",
+            url = "https://raw.githubusercontent.com/keyiflerolsun/Kekik-cloudstream/master/repo.json",
+            description = "Türkçe içerikli eklenti havuzu",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Indostream Repo",
+            url = "https://raw.githubusercontent.com/TeKuma25/IndoStream/builds/repo.json",
+            description = "Cloudstream Indonesia Repo",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/doGior/doGiorsHadEnough/master/repo_icon.png",
+            name = "doGior's Had Enough",
+            url = "https://raw.githubusercontent.com/doGior/doGiorsHadEnough/refs/heads/builds/repo.json",
+            description = "Repository with mostly italian providers and some international one",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "CakesTwix Providers Repository Codeberg",
+            url = "https://raw.githubusercontent.com/CakesTwix/cloudstream-extensions-uk/master/repo.json",
+            description = "Cloudstream Ukraine Plugin Repository",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Italian providers repository",
+            url = "https://raw.githubusercontent.com/Gian-Fr/ItalianProvider/builds/repo.json",
+            description = "Cloudstream Italian Plugin Repository",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Redowan's BDIX repository",
+            url = "https://raw.githubusercontent.com/redowan99/Redowan-CloudStream/master/repo.json",
+            description = "Redowan's BDIX repository",
+        ),
+        RepositoryData(
+            iconUrl = "https://avatars.githubusercontent.com/u/116217908?s=400&u=48f9665010605c540bed623fda3e0f5fa3676d15&v=4",
+            name = "Reflex Repo",
+            url = "https://raw.githubusercontent.com/Reflex755/ReflexRepo/refs/heads/builds/repo.json",
+            description = "Reflex Repository",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Luna712's CloudStream extension repository",
+            url = "https://raw.githubusercontent.com/Luna712/Luna712-CloudStream-Extensions/master/repo.json",
+            description = "Luna712's CloudStream Extension Repository",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "German providers repository",
+            url = "https://raw.githubusercontent.com/Bnyro/GermanProviders/refs/heads/master/repo.json",
+            description = "German providers",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/saimuelbr/sweettheartt/refs/heads/main/RepoIcon.png",
+            name = "saimuel repo",
+            url = "https://raw.githubusercontent.com/saimuelbr/saimuelrepo/refs/heads/main/builds/repo.json",
+            description = "saimuelbr repository",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/Kraptor123/Cs-Karma/refs/heads/master/.github/logo/cskarma.png",
+            name = "cs-karma",
+            url = "https://raw.githubusercontent.com/Kraptor123/cs-Karma/refs/heads/master/repo.json",
+            description = "Plugins Across All Categories and Languages.",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/redblacker8/storm-ext/master/assets/repoIcon.jpg",
+            name = "Storm-ext Fork by redblacker8",
+            url = "https://raw.githubusercontent.com/redblacker8/storm-ext/refs/heads/builds/repo.json",
+            description = "A Storm-ext fork with the redblacker8 changes.",
+        ),
+        RepositoryData(
+            iconUrl = "https://i.ibb.co/M51qxST1/20250814-005735.png",
+            name = "Cinephile",
+            url = "https://raw.githubusercontent.com/rockhero1234/cinephile/refs/heads/builds/repo.json",
+            description = "Your Cloudstream Repo",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Cartoony Repo",
+            url = "https://raw.githubusercontent.com/med1245/cartoonyrepo/builds/repo.json",
+            description = "Arabic Cartoony provider",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Vietnamese Extension",
+            url = "https://gitlab.com/tearrs/cloudstream-vietnamese/-/raw/main/repo.json",
+            description = "https://t.me/cloudstream_extension_vn",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Aniyomi Compat",
+            url = "https://raw.githubusercontent.com/CranberrySoup/AniyomiCompatExtension/master/repo.json",
+            description = "Use Aniyomi Extensions in CloudStream!",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "SkillShare-Repo",
+            url = "https://raw.githubusercontent.com/techtanic/SkillShare-Repo/builds/repo.json",
+            description = "Cloudstream SkillShare Plugin Repository",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "FStream",
+            url = "https://git.disroot.org/ayza/FStream/raw/branch/main/repo.json",
+            description = "Extension en français",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "NetMirror",
+            url = "https://raw.githubusercontent.com/Sushan64/NetMirror-Extension/refs/heads/builds/Netflix.json",
+            description = "Netflix, PrimeVideo, Disney+ Hotstar Contents",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/NivinCNC/CNCVerse-Cloud-Stream-Extension/refs/heads/builds/cnc.png",
+            name = "CNC Repo(All Language)",
+            url = "https://raw.githubusercontent.com/NivinCNC/CNCVerse-Cloud-Stream-Extension/refs/heads/builds/CNC.json",
+            description = "All Language Contents",
+        ),
+        RepositoryData(
+            iconUrl = "https://i.ibb.co/q3YkdNRv/asm0d3usx.png",
+            name = "CloudX",
+            url = "https://raw.githubusercontent.com/Asm0d3usX/CloudX/builds/repo.json",
+            description = "🇮🇩 Indonesian Movie Repository for CloudStream",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/DieGon7771/ItaliaInStreaming/master/repo_icon.png",
+            name = "DieGon Repository",
+            url = "https://raw.githubusercontent.com/DieGon7771/ItaliaInStreaming/builds/repo.json",
+            description = "Repository con provider prevalentemente italiani e alcuni internazionali",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "French Repo",
+            url = "https://raw.githubusercontent.com/zzikozz/frenchCS/refs/heads/main/repo.json",
+            description = "zzikozz French Repository",
+        ),
+        RepositoryData(
+            iconUrl = "https://raw.githubusercontent.com/tOntOnbOuLii/GramFlix/main/logo_gf.png",
+            name = "GramFlix Extensions",
+            url = "https://raw.githubusercontent.com/tOntOnbOuLii/GramFlix/main/repo.json",
+            description = "Pack d'extensions GramFlix pour Cloudstream",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "King",
+            url = "https://pastebin.com/raw/Cd2g2tfz",
+            description = "KingLucius CS extensions repository.",
+        ),
+        RepositoryData(
+            iconUrl = null,
+            name = "Arabico",
+            url = "https://raw.githubusercontent.com/aymanbest/Arabico/main/repo.json",
+            description = "Updating the Cloudstream Arabic Provider. Feel free to join the Cloudstream Discord server for the latest information.",
+        ),
+        RepositoryData(
+            iconUrl = "https://github.com/lawlietbr.png",
+            name = "lietrepo",
+            url = "https://raw.githubusercontent.com/lawlietbr/lietrepo/refs/heads/main/builds/repo.json",
+            description = "Repositório Brasileiro para o Cloudstream",
+        ),
+    )
+
     val PREBUILT_REPOSITORIES: Array<RepositoryData> by lazy {
-        getKey<Array<RepositoryData>>("PREBUILT_REPOSITORIES") ?: emptyArray()
+        val extra = getKey<Array<RepositoryData>>("PREBUILT_REPOSITORIES") ?: emptyArray()
+        (INBUILT_REPOSITORIES + extra).distinctBy { it.url }.toTypedArray()
     }
     private val GH_REGEX =
         Regex("^https://raw.githubusercontent.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/(.*)$")
@@ -243,10 +443,37 @@ object RepositoryManager {
         return getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
     }
 
+    /**
+     * Returns user-added repositories combined with active inbuilt/prebuilt repositories,
+     * deduplicated by URL while preserving updated repository metadata.
+     */
+    fun getAllRepositories(): Array<RepositoryData> {
+        val userRepos = getRepositories()
+        val removedPrebuilt =
+            getKey<Array<String>>(REMOVED_PREBUILT_REPOSITORIES_KEY)?.toSet() ?: emptySet()
+        val userByUrl = userRepos.associateBy { it.url }
+        val activePrebuilt = PREBUILT_REPOSITORIES
+            .filter { it.url !in removedPrebuilt }
+            .map { userByUrl[it.url] ?: it }
+        val prebuiltUrls = PREBUILT_REPOSITORIES.map { it.url }.toSet()
+        val extraUserRepos = userRepos.filter { it.url !in prebuiltUrls }
+        return (activePrebuilt + extraUserRepos).distinctBy { it.url }.toTypedArray()
+    }
+
     // Don't want to read before we write in another thread
     private val repoLock = Mutex()
     suspend fun addRepository(repository: RepositoryData) {
         repoLock.withLock {
+            // Re-adding a previously deleted prebuilt repo restores it cleanly.
+            val removedPrebuilt =
+                getKey<Array<String>>(REMOVED_PREBUILT_REPOSITORIES_KEY) ?: emptyArray()
+            if (repository.url in removedPrebuilt) {
+                setKey(
+                    REMOVED_PREBUILT_REPOSITORIES_KEY,
+                    removedPrebuilt.filter { it != repository.url }.toTypedArray()
+                )
+            }
+
             // No duplicates, but we want the new repository instead of the old one
             var currentRepos = getRepositories()
             val index = currentRepos.indexOfFirst { it.url == repository.url }
@@ -271,6 +498,17 @@ object RepositoryManager {
             // No duplicates
             val newRepos = currentRepos.filter { it.url != repository.url }
             setKey(REPOSITORIES_KEY, newRepos)
+
+            if (PREBUILT_REPOSITORIES.any { it.url == repository.url }) {
+                val removedPrebuilt =
+                    getKey<Array<String>>(REMOVED_PREBUILT_REPOSITORIES_KEY) ?: emptyArray()
+                if (repository.url !in removedPrebuilt) {
+                    setKey(
+                        REMOVED_PREBUILT_REPOSITORIES_KEY,
+                        removedPrebuilt + repository.url
+                    )
+                }
+            }
         }
 
         val file = File(

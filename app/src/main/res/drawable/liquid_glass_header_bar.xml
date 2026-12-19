@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/primaryBlackBackground" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="#070091FF"
+                android:endColor="#02FFFFFF"
+                android:startColor="#160091FF" />
+        </shape>
+    </item>
+    <item
+        android:bottom="0dp"
+        android:gravity="bottom">
+        <shape android:shape="rectangle">
+            <size android:height="0.75dp" />
+            <solid android:color="@color/liquidGlassStrokeSubtle" />
+        </shape>
+    </item>
+</layer-list>

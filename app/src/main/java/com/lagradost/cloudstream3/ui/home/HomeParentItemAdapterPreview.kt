@@ -50,6 +50,7 @@ import com.lagradost.cloudstream3.ui.search.SearchClickCallback
 import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR
 import com.lagradost.cloudstream3.ui.settings.Globals.TV
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
+import com.lagradost.cloudstream3.ui.support.SupportPopupController
 import com.lagradost.cloudstream3.utils.AppContextUtils.html
 import com.lagradost.cloudstream3.utils.AppContextUtils.setDefaultFocus
 import com.lagradost.cloudstream3.utils.DataStoreHelper
@@ -327,11 +328,15 @@ class HomeParentItemAdapterPreview(
         private val headProfilePic: ImageView? = itemView.findViewById(R.id.home_head_profile_pic)
         private val headProfilePicCard: View? =
             itemView.findViewById(R.id.home_head_profile_padding)
+        private val headSupportButton: View? =
+            itemView.findViewById(R.id.home_head_support_btt)
 
         private val alternateHeadProfilePic: ImageView? =
             itemView.findViewById(R.id.alternate_home_head_profile_pic)
         private val alternateHeadProfilePicCard: View? =
             itemView.findViewById(R.id.alternate_home_head_profile_padding)
+        private val alternateHeadSupportButton: View? =
+            itemView.findViewById(R.id.alternate_home_head_support_btt)
 
         private val topPadding: View? = itemView.findViewById(R.id.home_padding)
 
@@ -552,6 +557,12 @@ class HomeParentItemAdapterPreview(
 
             headProfilePicCard?.setOnClickListener {
                 activity?.showAccountSelectLinear()
+            }
+            headSupportButton?.setOnClickListener {
+                SupportPopupController.show()
+            }
+            alternateHeadSupportButton?.setOnClickListener {
+                SupportPopupController.show()
             }
 
             fun showAccountEditBox(context: Context): Boolean {

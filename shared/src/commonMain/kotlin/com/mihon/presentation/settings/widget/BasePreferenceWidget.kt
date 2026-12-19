@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lagradost.cloudstream4.compose.focusOutline
+import com.lagradost.cloudstream4.compose.liquidGlassPress
 import com.mihon.presentation.settings.LocalPreferenceHighlighted
 import com.mihon.presentation.settings.LocalPreferenceMinHeight
 import kotlinx.coroutines.delay
@@ -48,12 +50,19 @@ fun BasePreferenceWidget(
 ) {
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .highlightBackground(highlighted)
             .focusOutline()
+            .liquidGlassPress(interactionSource, enabled = onClick != null, pressedScale = 0.985f)
             .sizeIn(minHeight = minHeight)
-            .combinedClickable(enabled = onClick != null, onLongClick = onLongClick, onClick = { onClick?.invoke() })
+            .combinedClickable(
+                enabled = onClick != null,
+                interactionSource = interactionSource,
+                onLongClick = onLongClick,
+                onClick = { onClick?.invoke() }
+            )
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -16,11 +16,15 @@
         style="@style/Tag"
         android:layout_width="wrap_content"
         android:layout_height="37dp"
+        android:background="@drawable/liquid_glass_pill"
         android:minWidth="0dp"
         android:minHeight="0dp"
+        android:paddingHorizontal="12dp"
+        android:stateListAnimator="@animator/liquid_touch_scale"
         android:textAllCaps="false"
         android:textColor="?attr/textColor"
         android:textSize="12sp"
+        app:backgroundTint="@null"
         app:cornerRadius="100dp"
         tools:text="Test">
 

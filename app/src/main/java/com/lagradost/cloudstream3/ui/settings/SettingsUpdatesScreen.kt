@@ -23,7 +23,6 @@ import com.lagradost.cloudstream3.services.BackupWorkManager
 import com.lagradost.cloudstream3.ui.settings.SettingsFragmentScreen.launchSafe
 import com.lagradost.cloudstream3.utils.BackupUtils
 import com.lagradost.cloudstream3.utils.BackupUtils.restorePrompt
-import com.lagradost.cloudstream3.utils.InAppUpdater.installPreReleaseIfNeeded
 import com.lagradost.cloudstream3.utils.UIHelper.navigate
 import com.lagradost.cloudstream4.AppSettings
 import com.lagradost.cloudstream4.rememberAppSettings
@@ -103,15 +102,6 @@ object SettingsUpdatesScreen : SearchableSettings {
                             }*/
                         }
                     ),
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(R.string.install_prerelease),
-                        icon = painterResource(R.drawable.mobile_code_24px),
-                        enabled = BuildConfig.FLAVOR == "stable",
-                        onClick = {
-                            activity?.installPreReleaseIfNeeded()
-                        }
-                    ),
-
                     Preference.PreferenceItem.ListPreference(
                         title = stringResource(R.string.apk_installer_settings),
                         subtitle = stringResource(R.string.apk_installer_settings_des),
@@ -205,6 +195,20 @@ object SettingsUpdatesScreen : SearchableSettings {
                         }
                     ),*/
                     Preference.PreferenceItem.TextPreference(
+                        title = stringResource(R.string.extensions),
+                        subtitle = stringResource(R.string.extensions_overview_subtext),
+                        icon = painterResource(R.drawable.extension_24px),
+                        onClick = {
+                            activity?.navigate(R.id.action_navigation_global_to_navigation_settings_extensions)
+                        }),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(R.string.installed_plugins),
+                        subtitle = stringResource(R.string.setup_megix_preinstalled_banner),
+                        icon = painterResource(R.drawable.ic_baseline_check_24),
+                        onClick = {
+                            activity?.navigate(R.id.global_to_navigation_settings_plugins)
+                        }),
+                    Preference.PreferenceItem.TextPreference(
                         title = stringResource(R.string.test_extensions),
                         subtitle = stringResource(R.string.test_extensions_summary),
                         icon = painterResource(R.drawable.baseline_network_ping_24),
@@ -221,6 +225,14 @@ object SettingsUpdatesScreen : SearchableSettings {
                         icon = painterResource(R.drawable.article_24px),
                         onClick = {
                             showDialog = true
+                        }
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(R.string.home_guide_replay),
+                        subtitle = stringResource(R.string.home_guide_replay_summary),
+                        icon = painterResource(R.drawable.description_24px),
+                        onClick = {
+                            com.lagradost.cloudstream3.ui.home.HomeGuideController.show()
                         }
                     ),
                     Preference.PreferenceItem.TextPreference(

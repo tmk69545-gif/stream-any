@@ -1,11 +1,14 @@
 package com.lagradost.cloudstream4.compose
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun BlackTextField(
@@ -18,7 +21,9 @@ fun BlackTextField(
     onValueChange: (String) -> Unit,
 ) {
     TextField(
-        modifier = modifier.focusOutline(),
+        modifier = modifier
+            .border(0.5.dp, liquidGlassHairlineColor(), CircleShape)
+            .focusOutline(shape = CircleShape),
         value = value,
         onValueChange = onValueChange,
         keyboardOptions = keyboardOptions,
@@ -27,7 +32,7 @@ fun BlackTextField(
             Text(text = placeHolder)
         },
         singleLine = singleLine,
-        shape = RoundedShape(),
+        shape = CircleShape,
         colors = Colors.blackTextField,
     )
 }

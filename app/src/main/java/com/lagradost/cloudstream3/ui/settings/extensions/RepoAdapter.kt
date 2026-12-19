@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.databinding.RepositoryItemBinding
 import com.lagradost.cloudstream3.databinding.RepositoryItemTvBinding
+import com.lagradost.cloudstream3.plugins.RepositoryManager
 import com.lagradost.cloudstream3.plugins.RepositoryManager.PREBUILT_REPOSITORIES
 import com.lagradost.cloudstream3.ui.BaseDiffCallback
 import com.lagradost.cloudstream3.ui.NoStateAdapter
@@ -56,7 +57,12 @@ class RepoAdapter(
                     // Only shows icon if on setup or if it isn't a prebuilt repo.
                     // No delete buttons on prebuilt repos.
                     if (!isPrebuilt || isSetup) {
-                        actionButton.setImageResource(drawable)
+                        val iconRes = if (isSetup && item.url == RepositoryManager.MEGIX_REPO_URL) {
+                            R.drawable.ic_baseline_check_24
+                        } else {
+                            drawable
+                        }
+                        actionButton.setImageResource(iconRes)
                     }
 
                     actionButton.setOnClickListener {
@@ -67,7 +73,11 @@ class RepoAdapter(
                         clickCallback(item)
                     }
                     mainText.text = item.name
-                    subText.text = item.url
+                    subText.text = if (item.url == RepositoryManager.MEGIX_REPO_URL) {
+                        "Pre-installed • ${item.url}"
+                    } else {
+                        item.url
+                    }
                     if (!item.iconUrl.isNullOrEmpty()) {
                         entryIcon.loadImage(item.iconUrl) {
                             error(
@@ -88,7 +98,12 @@ class RepoAdapter(
                     // Only shows icon if on setup or if it isn't a prebuilt repo.
                     // No delete buttons on prebuilt repos.
                     if (!isPrebuilt || isSetup) {
-                        actionButton.setImageResource(drawable)
+                        val iconRes = if (isSetup && item.url == RepositoryManager.MEGIX_REPO_URL) {
+                            R.drawable.ic_baseline_check_24
+                        } else {
+                            drawable
+                        }
+                        actionButton.setImageResource(iconRes)
                     }
 
                     actionButton.setOnClickListener {
@@ -107,7 +122,11 @@ class RepoAdapter(
                     }
 
                     mainText.text = item.name
-                    subText.text = item.url
+                    subText.text = if (item.url == RepositoryManager.MEGIX_REPO_URL) {
+                        "Pre-installed • ${item.url}"
+                    } else {
+                        item.url
+                    }
                     if (!item.iconUrl.isNullOrEmpty()) {
                         entryIcon.loadImage(item.iconUrl) {
                             error(

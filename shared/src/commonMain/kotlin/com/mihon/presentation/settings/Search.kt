@@ -4,6 +4,8 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +22,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.lagradost.cloudstream4.compose.liquidGlassHairlineColor
+import com.lagradost.cloudstream4.compose.liquidGlassSurface
 import com.lagradost.cloudstream4.generated.resources.Res
 import com.lagradost.cloudstream4.generated.resources.no_results_found
 import com.mihon.presentation.secondaryItemAlpha
@@ -145,11 +149,18 @@ fun <T> SettingSearchResults(
             }
 
             else -> {
+                val cardShape = RoundedCornerShape(20.dp)
                 Column(
                     modifier = Modifier
                         .nestedScroll(nestedScrollConnection)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .liquidGlassSurface(
+                            shape = cardShape,
+                            borderWidth = 0.75.dp,
+                        )
                 ) {
-                    it.forEach { item ->
+                    it.forEachIndexed { index, item ->
                         TextPreferenceWidget(
                             title = item.title,
                             subtitle = item.breadcrumbs,
@@ -157,6 +168,13 @@ fun <T> SettingSearchResults(
                                 onItemClick(item)
                             }
                         )
+                        if (index < it.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                thickness = 0.5.dp,
+                                color = liquidGlassHairlineColor(),
+                            )
+                        }
                     }
                 }
             }

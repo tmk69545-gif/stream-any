@@ -1,6 +1,8 @@
 package com.lagradost.cloudstream4.compose
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -14,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream4.generated.resources.Res
 import com.lagradost.cloudstream4.generated.resources.check
 import org.jetbrains.compose.resources.painterResource
@@ -28,22 +31,28 @@ fun WhiteFilterChip(
 ) {
     var hasFocus by remember { mutableStateOf(false) }
     val canHaveFocus = LocalFocusOutlineDefault.current
+    val interactionSource = remember { MutableInteractionSource() }
     FilterChip(
+        shape = CircleShape,
+        interactionSource = interactionSource,
         border = FilterChipDefaults.filterChipBorder(
             enabled = enabled,
             selected = selected,
             borderColor = if (hasFocus) {
                 MaterialTheme.colorScheme.onBackground
             } else {
-                MaterialTheme.colorScheme.surfaceVariant
+                liquidGlassHairlineColor()
             },
-            disabledBorderColor = MaterialTheme.colorScheme.surfaceVariant,
+            borderWidth = if (hasFocus) 1.dp else 0.5.dp,
+            disabledBorderColor = liquidGlassHairlineColor(),
             selectedBorderColor = Color.Transparent,
-            disabledSelectedBorderColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledSelectedBorderColor = liquidGlassHairlineColor(),
         ),
-        modifier = modifier.onFocusChanged { newFocus ->
-            hasFocus = canHaveFocus && newFocus.hasFocus
-        },
+        modifier = modifier
+            .liquidGlassPress(interactionSource, enabled = enabled)
+            .onFocusChanged { newFocus ->
+                hasFocus = canHaveFocus && newFocus.hasFocus
+            },
         selected = selected,
         colors = if (hasFocus) {
             Colors.whiteChipFocused

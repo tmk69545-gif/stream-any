@@ -640,10 +640,10 @@
                 android:padding="10dp"
                 android:textColor="@color/white"
                 android:visibility="gone"
-                app:cornerRadius="@dimen/rounded_button_radius"
+                app:cornerRadius="@dimen/rounded_pill_radius"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@+id/player_top_holder"
-                app:strokeColor="@color/white"
+                app:strokeColor="@color/liquidGlassClearStroke"
                 app:strokeWidth="1dp"
                 tools:text="Skip Opening"
                 tools:visibility="visible" />

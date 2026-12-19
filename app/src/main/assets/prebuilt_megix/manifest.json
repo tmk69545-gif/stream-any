@@ -1,0 +1,46 @@
+{
+  "repositoryUrl": "https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/CS.json",
+  "repositoryName": "Megix Repo(Hindi & English)",
+  "plugins": [
+    {
+      "assetFile": "Bollyflix.cs3",
+      "internalName": "Bollyflix",
+      "name": "Bollyflix",
+      "url": "https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/Bollyflix.cs3",
+      "version": 33,
+      "fileSize": 38129
+    },
+    {
+      "assetFile": "CineStream.cs3",
+      "internalName": "CineStream",
+      "name": "CineStream",
+      "url": "https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/CineStream.cs3",
+      "version": 487,
+      "fileSize": 695013
+    },
+    {
+      "assetFile": "MoviesDrive.cs3",
+      "internalName": "MoviesDrive",
+      "name": "MoviesDrive",
+      "url": "https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/MoviesDrive.cs3",
+      "version": 33,
+      "fileSize": 47290
+    },
+    {
+      "assetFile": "Moviesmod.cs3",
+      "internalName": "Moviesmod",
+      "name": "Moviesmod",
+      "url": "https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/Moviesmod.cs3",
+      "version": 33,
+      "fileSize": 44518
+    },
+    {
+      "assetFile": "VegaMovies.cs3",
+      "internalName": "VegaMovies",
+      "name": "VegaMovies",
+      "url": "https://raw.githubusercontent.com/SaurabhKaperwan/CSX/builds/VegaMovies.cs3",
+      "version": 82,
+      "fileSize": 41565
+    }
+  ]
+}

@@ -103,7 +103,7 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.lagradost.cloudstream3"
+        applicationId = "com.streamany.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = libs.versions.versionCode.get().toInt()
@@ -291,6 +291,8 @@ dependencies {
     implementation(libs.nicehttp) // HTTP Lib
 
     implementation(libs.bundles.compose)
+    implementation(libs.haze)
+    implementation(libs.haze.glass)
     implementation(libs.activity.compose)
     implementation(libs.kotlinx.io.core) // Logcat parser
 

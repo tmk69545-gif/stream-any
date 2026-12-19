@@ -29,14 +29,24 @@ import androidx.annotation.MainThread
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.get
 import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.marginStart
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
@@ -197,6 +207,10 @@ import kotlin.reflect.full.createInstance
 import kotlin.system.exitProcess
 
 class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCallback {
+    private var currentNavDestinationId by mutableIntStateOf(R.id.navigation_home)
+    private var isPhoneGlassNavVisible by mutableStateOf(false)
+    private var libraryCustomIconRes by mutableStateOf<Int?>(null)
+
     companion object {
         var activityResultLauncher: ActivityResultLauncher<Intent>? = null
 
@@ -563,7 +577,18 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
 
         binding?.apply {
             navRailView.isVisible = isNavVisible && isLandscape()
-            navView.isVisible = isNavVisible && !isLandscape()
+            navView.isVisible = false
+            val showPhoneGlassBar = !isLandscape() && destination.id in TOP_LEVEL_GLASS_NAV_DESTINATIONS
+            currentNavDestinationId = destination.id
+            isPhoneGlassNavVisible = showPhoneGlassBar
+
+            val navBarBottom = ViewCompat.getRootWindowInsets(root)?.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
+            )?.bottom ?: 0
+            castMiniControllerHolder.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = if (showPhoneGlassBar) 88.toPx + navBarBottom else 0
+            }
+
             navHostFragment.apply {
                 val marginPx = resources.getDimensionPixelSize(R.dimen.nav_rail_view_width)
                 layoutParams =
@@ -754,15 +779,26 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
 
     private var lastNavTime = 0L
     private fun onNavDestinationSelected(item: MenuItem, navController: NavController): Boolean {
+        return navigateToDestination(
+            destinationId = item.itemId,
+            navController = navController,
+            isSecondaryMenu = (item.order and Menu.CATEGORY_SECONDARY) != 0,
+        )
+    }
+
+    private fun navigateToDestination(
+        @IdRes destinationId: Int,
+        navController: NavController? = (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.navController,
+        isSecondaryMenu: Boolean = false,
+    ): Boolean {
+        val controller = navController ?: return false
         val currentTime = System.currentTimeMillis()
         // safeDebounce: Check if a previous tap happened within the last 400ms
         if (currentTime - lastNavTime < 400) return false
         lastNavTime = currentTime
 
-        val destinationId = item.itemId
-
         // Check if we are already at the selected destination
-        if (navController.currentDestination?.id == destinationId) return false
+        if (controller.currentDestination?.id == destinationId) return false
 
         // Make all nav buttons focus on this specific view when nextFocusRightId
         val targetView = when (destinationId) {
@@ -798,19 +834,66 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
             .setExitAnim(R.anim.exit_anim)
             .setPopEnterAnim(R.anim.pop_enter)
             .setPopExitAnim(R.anim.pop_exit)
-        if (item.order and Menu.CATEGORY_SECONDARY == 0) {
+        if (!isSecondaryMenu) {
             builder.setPopUpTo(
-                navController.graph.findStartDestination().id,
+                controller.graph.findStartDestination().id,
                 inclusive = false,
                 saveState = true
             )
         }
         return try {
-            navController.navigate(destinationId, null, builder.build())
-            navController.currentDestination?.matchDestination(destinationId) == true
+            controller.navigate(destinationId, null, builder.build())
+            controller.currentDestination?.matchDestination(destinationId) == true
         } catch (e: IllegalArgumentException) {
             Log.e("NavigationError", "Failed to navigate: ${e.message}")
             false
+        }
+    }
+
+    private fun scrollTabToTop(@IdRes destinationId: Int): Boolean {
+        return when (destinationId) {
+            R.id.navigation_home -> {
+                val recycler = binding?.root?.findViewById<RecyclerView?>(R.id.home_master_recycler)
+                recycler?.smoothScrollToPosition(0)
+                recycler != null
+            }
+            R.id.navigation_library -> {
+                val viewPager = binding?.root?.findViewById<ViewPager2?>(R.id.viewpager)
+                    ?: return false
+                try {
+                    val children = (viewPager[0] as? RecyclerView)?.children ?: return false
+                    for (child in children) {
+                        child.findViewById<RecyclerView?>(R.id.page_recyclerview)
+                            ?.smoothScrollToPosition(0)
+                    }
+                } catch (_: IndexOutOfBoundsException) {
+                } catch (t: Throwable) {
+                    logError(t)
+                }
+                true
+            }
+            R.id.navigation_search -> {
+                var scrolled = false
+                for (recyclerId in arrayOf(
+                    R.id.search_master_recycler,
+                    R.id.search_autofit_results,
+                    R.id.search_history_recycler
+                )) {
+                    val recycler = binding?.root?.findViewById<RecyclerView?>(recyclerId)
+                    if (recycler != null) {
+                        recycler.smoothScrollToPosition(0)
+                        scrolled = true
+                    }
+                }
+                scrolled
+            }
+            R.id.navigation_downloads -> {
+                val recycler: RecyclerView? = binding?.root?.findViewById(R.id.download_list)
+                    ?: binding?.root?.findViewById(R.id.download_child_list)
+                recycler?.smoothScrollToPosition(0)
+                recycler != null
+            }
+            else -> false
         }
     }
 
@@ -1308,7 +1391,16 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
             composeView.apply {
                 setContent {
                     CloudStreamThemeAppSettings {
-                        MainActivityScreen.Content()
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            MainActivityScreen.Content()
+                            MainNavGlassBarOverlay(
+                                visible = isPhoneGlassNavVisible,
+                                selectedDestinationId = currentNavDestinationId,
+                                libraryCustomIconRes = libraryCustomIconRes,
+                                onSelectTab = { destId -> navigateToDestination(destId) },
+                                onLongPressTab = { destId -> scrollTabToTop(destId) },
+                            )
+                        }
                     }
                 }
             }
@@ -1371,6 +1463,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                 }
 
                 ioSafe {
+                    PluginManager.installPrebuiltMegixPluginsIfNeeded(this@MainActivity)
                     if (settingsManager.getBoolean(
                             getString(R.string.auto_update_plugins_key),
                             true
@@ -1658,6 +1751,11 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                     } else {
                         syncAPI?.icon ?: R.drawable.library_icon_selector
                     }
+                    libraryCustomIconRes = if (syncAPI == null || syncAPI.idPrefix == localListApi.idPrefix) {
+                        null
+                    } else {
+                        syncAPI.icon
+                    }
 
                     binding?.apply {
                         navRailView.menu.findItem(R.id.navigation_library)?.setIcon(icon)
@@ -1845,46 +1943,19 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         // Navigation button long click functionality to scroll to top
         for (view in listOf(binding?.navView, binding?.navRailView)) {
             view?.findViewById<View?>(R.id.navigation_home)?.setOnLongClickListener {
-                val recycler = binding?.root?.findViewById<RecyclerView?>(R.id.home_master_recycler)
-                recycler?.smoothScrollToPosition(0)
-                return@setOnLongClickListener recycler != null
+                scrollTabToTop(R.id.navigation_home)
             }
 
             view?.findViewById<View?>(R.id.navigation_library)?.setOnLongClickListener {
-                val viewPager = binding?.root?.findViewById<ViewPager2?>(R.id.viewpager)
-                    ?: return@setOnLongClickListener false
-                try {
-                    val children = (viewPager[0] as? RecyclerView)?.children
-                        ?: return@setOnLongClickListener false
-                    for (child in children) {
-                        child.findViewById<RecyclerView?>(R.id.page_recyclerview)
-                            ?.smoothScrollToPosition(0)
-                    }
-                } catch (_: IndexOutOfBoundsException) {
-                } catch (t: Throwable) {
-                    logError(t)
-                }
-                return@setOnLongClickListener true
+                scrollTabToTop(R.id.navigation_library)
             }
 
             view?.findViewById<View?>(R.id.navigation_search)?.setOnLongClickListener {
-                for (recyclerId in arrayOf(
-                    R.id.search_master_recycler,
-                    R.id.search_autofit_results,
-                    R.id.search_history_recycler
-                )) {
-                    val recycler = binding?.root?.findViewById<RecyclerView?>(recyclerId)
-                        ?: return@setOnLongClickListener false
-                    recycler.smoothScrollToPosition(0)
-                }
-                return@setOnLongClickListener true
+                scrollTabToTop(R.id.navigation_search)
             }
 
             view?.findViewById<View?>(R.id.navigation_downloads)?.setOnLongClickListener {
-                val recycler: RecyclerView? = binding?.root?.findViewById(R.id.download_list)
-                    ?: binding?.root?.findViewById(R.id.download_child_list)
-                recycler?.smoothScrollToPosition(0)
-                return@setOnLongClickListener recycler != null
+                scrollTabToTop(R.id.navigation_downloads)
             }
         }
 

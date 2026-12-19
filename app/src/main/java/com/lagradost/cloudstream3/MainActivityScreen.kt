@@ -14,6 +14,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -25,6 +26,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lagradost.cloudstream3.mvvm.getStackTracePretty
 import com.lagradost.cloudstream3.plugins.PluginManager
+import com.lagradost.cloudstream3.ui.support.SupportDialogOverlay
+import com.lagradost.cloudstream3.ui.support.SupportPopupController
+import kotlinx.coroutines.delay
 import com.lagradost.cloudstream3.ui.settings.ApkUpdater
 import com.lagradost.cloudstream3.ui.settings.GithubReleases
 import com.lagradost.cloudstream3.ui.settings.GithubReleases.APK_CONTENT_TYPE
@@ -36,6 +40,7 @@ import com.lagradost.cloudstream3.utils.parseMarkdown
 import com.lagradost.cloudstream4.compose.BlackButton
 import com.lagradost.cloudstream4.compose.Screen
 import com.lagradost.cloudstream4.compose.WhiteButton
+import com.lagradost.cloudstream4.compose.liquidDialogContainerColor
 import com.lagradost.cloudstream4.rememberAppSettings
 import com.lagradost.cloudstream4.viewmodels.GithubAction
 import com.lagradost.cloudstream4.viewmodels.GithubAction.AutoSearchForUpdate
@@ -63,17 +68,16 @@ object MainActivityScreen : Screen {
                 remotePrereleaseTag = APK_PRERELEASE,
                 remoteContentType = APK_CONTENT_TYPE,
                 versionName = BuildConfig.VERSION_NAME,
-                isPrerelease = BuildConfig.FLAVOR == "prerelease",
+                isPrerelease = false,
                 isDebug = BuildConfig.DEBUG,
                 buildSha = activity.currentCommitHash(),
                 settings = settings,
                 updater = ApkUpdater,
                 repository = GithubReleases,
             ).apply {
-                /** Only search once per session when not in safe mode */
+                // Skip upstream auto-update prompts on this custom Stream Any build.
                 if (!hasSearchedForUpdate && !PluginManager.isSafeMode()) {
                     hasSearchedForUpdate = true
-                    onAction(AutoSearchForUpdate)
                 }
             }
         }
@@ -81,7 +85,18 @@ object MainActivityScreen : Screen {
 
     @Composable
     override fun Content() {
+        LaunchedEffect(Unit) {
+            delay(1200)
+            if (com.lagradost.cloudstream3.CloudStreamApp.getKey<Boolean>(
+                    com.lagradost.cloudstream3.ui.home.HOME_GUIDE_SEEN_KEY
+                ) == true
+            ) {
+                SupportPopupController.maybeShowFirstLaunch()
+            }
+        }
         GithubView()
+        SupportDialogOverlay()
+        com.lagradost.cloudstream3.ui.home.HomeGuideDialogOverlay()
     }
 
     @Composable
@@ -251,7 +266,7 @@ object MainActivityScreen : Screen {
 
         AlertDialog(
             properties = DialogProperties(usePlatformDefaultWidth = false),
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = liquidDialogContainerColor(),
             onDismissRequest = {
                 if (cancelable) {
                     onAction(Dismiss)
