@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Download-Latest%20APK-0091FF?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" />
   </a>
   <a href="https://github.com/tmk69545-gif/stream-any/releases">
-    <img src="https://img.shields.io/badge/Version-v5.0.1-34C759?style=for-the-badge" alt="Version v5.0.1" />
+    <img src="https://img.shields.io/badge/Version-v5.1.0-34C759?style=for-the-badge" alt="Version v5.1.0" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge" alt="License GPL-3.0" />
@@ -41,6 +41,6 @@
 3. Install the APK on your Android phone (Android 6.0+) or Android TV.
 4. Launch **Stream Any**, complete or skip the setup & Home Screen guide, and start streaming with the pre-installed Megix providers.
 
-
+---
 
 **GNU General Public License v3.0** — see [`LICENSE`](LICENSE) for full terms.

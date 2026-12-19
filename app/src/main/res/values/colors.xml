@@ -16,12 +16,12 @@
     <color name="grayTextColor">#98989F</color>
     <color name="grayShimmer">#DCDCDC</color>
 
-    <!-- Apple Liquid Glass Tokens -->
-    <color name="liquidGlassStrokeHighlight">#4D8E8E93</color>
-    <color name="liquidGlassStrokeSubtle">#368E8E93</color>
-    <color name="liquidGlassSheenTop">#22FFFFFF</color>
-    <color name="liquidGlassClearFill">#66141418</color>
-    <color name="liquidGlassClearStroke">#52FFFFFF</color>
+    <!-- Pure Water Liquid Glass Tokens -->
+    <color name="liquidGlassStrokeHighlight">#8CE0F8FF</color>
+    <color name="liquidGlassStrokeSubtle">#4D7CE8FF</color>
+    <color name="liquidGlassSheenTop">#42E8FAFF</color>
+    <color name="liquidGlassClearFill">#4A081C2E</color>
+    <color name="liquidGlassClearStroke">#9AE6FAFF</color>
 
     <color name="searchColorTransparent">#1AFFFFFF</color> <!--DADADA-->
     <color name="transparent">#00000000</color>

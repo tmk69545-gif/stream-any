@@ -3,22 +3,22 @@
     <item android:state_pressed="true">
         <set>
             <objectAnimator
-                android:duration="100"
+                android:duration="85"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="scaleX"
-                android:valueTo="0.96"
+                android:valueTo="0.94"
                 android:valueType="floatType" />
             <objectAnimator
-                android:duration="100"
+                android:duration="85"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="scaleY"
-                android:valueTo="0.96"
+                android:valueTo="0.94"
                 android:valueType="floatType" />
             <objectAnimator
-                android:duration="100"
+                android:duration="85"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="alpha"
-                android:valueTo="0.90"
+                android:valueTo="0.92"
                 android:valueType="floatType" />
         </set>
     </item>
@@ -28,13 +28,13 @@
                 android:duration="140"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="scaleX"
-                android:valueTo="1.03"
+                android:valueTo="1.04"
                 android:valueType="floatType" />
             <objectAnimator
                 android:duration="140"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="scaleY"
-                android:valueTo="1.03"
+                android:valueTo="1.04"
                 android:valueType="floatType" />
             <objectAnimator
                 android:duration="140"
@@ -47,19 +47,19 @@
     <item>
         <set>
             <objectAnimator
-                android:duration="190"
+                android:duration="240"
                 android:interpolator="@android:interpolator/overshoot"
                 android:propertyName="scaleX"
                 android:valueTo="1.0"
                 android:valueType="floatType" />
             <objectAnimator
-                android:duration="190"
+                android:duration="240"
                 android:interpolator="@android:interpolator/overshoot"
                 android:propertyName="scaleY"
                 android:valueTo="1.0"
                 android:valueType="floatType" />
             <objectAnimator
-                android:duration="160"
+                android:duration="180"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="alpha"
                 android:valueTo="1.0"

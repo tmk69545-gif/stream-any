@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="?attr/iconGrayBackground" />
+            <solid android:color="#A60C2236" />
             <corners android:radius="@dimen/rounded_pill_radius" />
         </shape>
     </item>
@@ -11,8 +11,8 @@
             <gradient
                 android:angle="270"
                 android:centerColor="#06FFFFFF"
-                android:endColor="#00FFFFFF"
-                android:startColor="#1EFFFFFF" />
+                android:endColor="#2667E8F9"
+                android:startColor="#3CE8FAFF" />
             <stroke
                 android:width="1dp"
                 android:color="@color/liquidGlassStrokeSubtle" />

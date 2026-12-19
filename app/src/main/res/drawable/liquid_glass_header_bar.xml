@@ -2,23 +2,23 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="?attr/primaryBlackBackground" />
+            <solid android:color="#D9081422" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:centerColor="#070091FF"
-                android:endColor="#02FFFFFF"
-                android:startColor="#160091FF" />
+                android:centerColor="#0A38BDF8"
+                android:endColor="#2467E8F9"
+                android:startColor="#2C0091FF" />
         </shape>
     </item>
     <item
         android:bottom="0dp"
         android:gravity="bottom">
         <shape android:shape="rectangle">
-            <size android:height="0.75dp" />
+            <size android:height="1dp" />
             <solid android:color="@color/liquidGlassStrokeSubtle" />
         </shape>
     </item>

@@ -189,9 +189,9 @@ private fun MainNavGlassCapsule(
     }
 
     val liquidDockTint = if (isLight) {
-        Color(0xFFF9FBFF).copy(alpha = 0.66f)
+        Color(0xFFE9F7FF).copy(alpha = 0.44f)
     } else {
-        Color(0xFF0E1320).copy(alpha = 0.44f)
+        Color(0xFF0A1D2F).copy(alpha = 0.30f)
     }
 
     BoxWithConstraints(
@@ -201,8 +201,8 @@ private fun MainNavGlassCapsule(
                 shape = capsuleShape,
                 clear = true,
                 tintColor = liquidDockTint,
-                elevation = 20.dp,
-                borderWidth = 1.dp,
+                elevation = 24.dp,
+                borderWidth = 1.15.dp,
             ),
     ) {
         val innerHorizontalPadding = 5.dp
@@ -214,33 +214,33 @@ private fun MainNavGlassCapsule(
                 snap()
             } else {
                 spring(
-                    dampingRatio = 0.80f,
-                    stiffness = Spring.StiffnessMediumLow,
+                    dampingRatio = 0.62f,
+                    stiffness = 380f,
                 )
             },
             label = "glassTabIndicatorOffset",
         )
 
         val pillBrush = if (isLight) {
-            Brush.linearGradient(
-                listOf(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
-                    Color(0xFF64D2FF).copy(alpha = 0.14f),
-                ),
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.72f),
+                0.35f to Color(0xFF67E8F9).copy(alpha = 0.24f),
+                0.75f to MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                1f to Color(0xFF38BDF8).copy(alpha = 0.32f),
             )
         } else {
-            Brush.linearGradient(
-                listOf(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                    Color(0xFF64D2FF).copy(alpha = 0.16f),
-                ),
+            Brush.verticalGradient(
+                0f to Color(0xFFB8F0FF).copy(alpha = 0.30f),
+                0.35f to MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                0.75f to Color(0xFF0091FF).copy(alpha = 0.26f),
+                1f to Color(0xFF67E8F9).copy(alpha = 0.32f),
             )
         }
-        val pillRimBrush = Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = if (isLight) 0.92f else 0.36f),
-                Color.White.copy(alpha = if (isLight) 0.24f else 0.10f),
-            ),
+        val pillRimBrush = Brush.linearGradient(
+            0f to Color.White.copy(alpha = if (isLight) 0.98f else 0.76f),
+            0.30f to Color(0xFFA8ECFF).copy(alpha = if (isLight) 0.70f else 0.42f),
+            0.60f to Color.White.copy(alpha = if (isLight) 0.20f else 0.12f),
+            1f to Color(0xFF67E8F9).copy(alpha = if (isLight) 0.72f else 0.48f),
         )
 
         Box(
@@ -255,7 +255,7 @@ private fun MainNavGlassCapsule(
                     .fillMaxHeight()
                     .clip(capsuleShape)
                     .background(pillBrush, capsuleShape)
-                    .border(0.85.dp, pillRimBrush, capsuleShape),
+                    .border(1.dp, pillRimBrush, capsuleShape),
             )
 
             Row(
@@ -287,7 +287,7 @@ private fun MainNavGlassCapsule(
                             .clip(capsuleShape)
                             .liquidGlassPress(
                                 interactionSource = interactionSource,
-                                pressedScale = 0.94f,
+                                pressedScale = 0.91f,
                             )
                             .semantics {
                                 role = Role.Tab

@@ -3,6 +3,7 @@ package com.lagradost.cloudstream4.compose
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +25,9 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -72,8 +75,9 @@ val LocalHazeState: ProvidableCompositionLocal<HazeState?> =
     compositionLocalOf { null }
 
 /**
- * Asymmetric diagonal specular rim gradient (brightest upper-left, soft along the sides,
- * catching light again lower-right) that separates Apple Liquid Glass from flat 1px borders.
+ * Asymmetric pure-water diagonal specular rim gradient (razor-bright specular white upper-left,
+ * shimmering crystal cyan along the meniscus, near-invisible hollow sides, and a refracted
+ * aqua caustic bounce lower-right).
  */
 fun liquidGlassRimBrush(
     isLight: Boolean,
@@ -81,40 +85,98 @@ fun liquidGlassRimBrush(
 ): Brush {
     return when {
         increaseContrast && isLight -> Brush.linearGradient(
-            0f to Color.Black.copy(alpha = 0.55f),
-            0.5f to Color.Black.copy(alpha = 0.25f),
-            1f to Color.Black.copy(alpha = 0.45f),
+            0f to Color.Black.copy(alpha = 0.62f),
+            0.5f to Color.Black.copy(alpha = 0.28f),
+            1f to Color.Black.copy(alpha = 0.50f),
         )
         increaseContrast -> Brush.linearGradient(
-            0f to Color.White.copy(alpha = 0.90f),
-            0.5f to Color.White.copy(alpha = 0.45f),
-            1f to Color.White.copy(alpha = 0.72f),
+            0f to Color.White.copy(alpha = 0.96f),
+            0.5f to Color(0xFFB3F0FF).copy(alpha = 0.58f),
+            1f to Color.White.copy(alpha = 0.84f),
         )
         isLight -> Brush.linearGradient(
-            0f to Color.White.copy(alpha = 0.92f),
-            0.45f to Color.White.copy(alpha = 0.20f),
-            1f to Color.White.copy(alpha = 0.58f),
+            0f to Color.White.copy(alpha = 0.98f),
+            0.22f to Color(0xFFD2F5FF).copy(alpha = 0.80f),
+            0.48f to Color.White.copy(alpha = 0.22f),
+            0.78f to Color(0xFF7CE8FF).copy(alpha = 0.44f),
+            1f to Color.White.copy(alpha = 0.78f),
         )
         else -> Brush.linearGradient(
-            0f to Color.White.copy(alpha = 0.46f),
-            0.45f to Color.White.copy(alpha = 0.09f),
-            1f to Color.White.copy(alpha = 0.24f),
+            0f to Color.White.copy(alpha = 0.78f),
+            0.22f to Color(0xFFA8ECFF).copy(alpha = 0.46f),
+            0.50f to Color.White.copy(alpha = 0.08f),
+            0.78f to Color(0xFF67E8F9).copy(alpha = 0.28f),
+            1f to Color(0xFFE0F9FF).copy(alpha = 0.54f),
         )
     }
 }
 
+/**
+ * Pure water meniscus sheen: bright specular top curve, crystal-clear translucent center,
+ * and a soft luminous aqua caustic bounce rising along the lower edge.
+ */
 fun liquidGlassSheenBrush(isLight: Boolean): Brush {
     return if (isLight) {
         Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.36f),
-            0.38f to Color.White.copy(alpha = 0.08f),
-            1f to Color.Transparent,
+            0f to Color.White.copy(alpha = 0.62f),
+            0.16f to Color(0xFFE2F7FF).copy(alpha = 0.28f),
+            0.48f to Color.Transparent,
+            0.84f to Color(0xFF7DD3FC).copy(alpha = 0.12f),
+            1f to Color.White.copy(alpha = 0.34f),
         )
     } else {
         Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.16f),
-            0.38f to Color.White.copy(alpha = 0.03f),
-            1f to Color.Transparent,
+            0f to Color.White.copy(alpha = 0.32f),
+            0.16f to Color(0xFFA8ECFF).copy(alpha = 0.12f),
+            0.48f to Color.Transparent,
+            0.82f to Color(0xFF38BDF8).copy(alpha = 0.09f),
+            1f to Color(0xFF7DD3FC).copy(alpha = 0.22f),
+        )
+    }
+}
+
+/**
+ * Draws crisp pure-water optical surface highlights: a thin specular meniscus band across
+ * the upper crest and a soft refracted aqua caustic pool along the bottom rim.
+ */
+private fun Modifier.waterMeniscusOverlay(isLight: Boolean): Modifier = this.drawWithCache {
+    val topGlint = Brush.verticalGradient(
+        colors = listOf(
+            Color.White.copy(alpha = if (isLight) 0.52f else 0.28f),
+            Color(0xFFB8F0FF).copy(alpha = if (isLight) 0.16f else 0.08f),
+            Color.Transparent,
+        ),
+        startY = 0f,
+        endY = (size.height * 0.34f).coerceAtLeast(1f),
+    )
+    val bottomCaustic = Brush.radialGradient(
+        colors = listOf(
+            Color(0xFF67E8F9).copy(alpha = if (isLight) 0.22f else 0.18f),
+            Color.Transparent,
+        ),
+        center = Offset(size.width * 0.5f, size.height * 1.06f),
+        radius = (size.width * 0.62f).coerceAtLeast(1f),
+    )
+    val specularStrip = Brush.horizontalGradient(
+        colors = listOf(
+            Color.Transparent,
+            Color.White.copy(alpha = if (isLight) 0.85f else 0.50f),
+            Color(0xFFCFF7FF).copy(alpha = if (isLight) 0.65f else 0.36f),
+            Color.Transparent,
+        ),
+        startX = size.width * 0.10f,
+        endX = size.width * 0.90f,
+    )
+    val stripHeight = (1.5f * density).coerceAtLeast(1.5f)
+    onDrawWithContent {
+        drawContent()
+        drawRect(brush = topGlint, size = Size(size.width, size.height * 0.34f))
+        drawRect(brush = bottomCaustic)
+        drawRoundRect(
+            brush = specularStrip,
+            topLeft = Offset(size.width * 0.12f, (1f * density)),
+            size = Size(size.width * 0.76f, stripHeight),
+            cornerRadius = CornerRadius(stripHeight, stripHeight),
         )
     }
 }
@@ -164,10 +226,10 @@ fun Modifier.liquidGlass(
 
     if (backdrop != null && capabilities.supportsBackdropBlur) {
         val baseTint = tintColor ?: when {
-            clear && isLight -> Color.White.copy(alpha = 0.08f)
-            clear -> Color.Black.copy(alpha = 0.16f)
-            isLight -> Color(0xFFFCFCFE).copy(alpha = 0.16f)
-            else -> Color(0xFF242429).copy(alpha = 0.24f)
+            clear && isLight -> Color(0xFFE8F8FF).copy(alpha = 0.06f)
+            clear -> Color(0xFF0A2438).copy(alpha = 0.12f)
+            isLight -> Color(0xFFEBF9FF).copy(alpha = 0.14f)
+            else -> Color(0xFF0C2236).copy(alpha = 0.18f)
         }
         val perfMode = if (capabilities.supportsRefraction) {
             HazePerformanceMode.Quality
@@ -189,42 +251,43 @@ fun Modifier.liquidGlass(
                 style = GlassStyle {
                     backgroundColor(pageColor)
                     tint(baseTint)
-                    whitePoint(if (clear) 0f else if (isLight) 0.12f else -0.14f)
-                    chromaMultiplier(if (clear) 1.1f else 1.25f)
+                    whitePoint(if (clear) 0.04f else if (isLight) 0.16f else -0.02f)
+                    chromaMultiplier(if (clear) 1.32f else 1.48f)
                     optics(
-                        blurRadius = if (clear) 2.dp else 28.dp,
-                        refractionStrength = if (capabilities.supportsRefraction) 0.95f else 0f,
-                        refractionHeightFraction = if (clear) 0.45f else 0.618f,
-                        refractionDisplacement = if (clear) 13.dp else 22.dp,
-                        refractionFoldStrength = if (capabilities.supportsRefraction) 0.75f else 0f,
-                        depth = 0.9f,
+                        blurRadius = if (clear) 1.5.dp else 22.dp,
+                        refractionStrength = if (capabilities.supportsRefraction) 1.0f else 0f,
+                        refractionHeightFraction = if (clear) 0.60f else 0.72f,
+                        refractionDisplacement = if (clear) 18.dp else 28.dp,
+                        refractionFoldStrength = if (capabilities.supportsRefraction) 0.95f else 0f,
+                        depth = 1.0f,
                     )
-                    specularIntensity(if (isLight) 0.68f else 0.46f)
-                    ambientResponse(0.32f)
-                    edgeSoftness(1.dp)
+                    specularIntensity(if (isLight) 0.92f else 0.78f)
+                    ambientResponse(0.55f)
+                    edgeSoftness(0.75.dp)
                     shape(shape)
                     surfaceProfile(SurfaceProfile.Squircle)
-                    chromaticAberrationStrength(if (capabilities.supportsRefraction) 0.10f else 0f)
+                    chromaticAberrationStrength(if (capabilities.supportsRefraction) 0.18f else 0f)
                     pressed {
-                        scale(0.96f)
+                        scale(0.945f)
                         lightingIntensity(1f)
-                        whitePointDelta(0.08f)
+                        whitePointDelta(0.14f)
                     }
                     focused {
-                        lightingIntensity(0.85f)
-                        whitePointDelta(0.05f)
+                        lightingIntensity(0.95f)
+                        whitePointDelta(0.08f)
                     }
                 },
             )
+            .waterMeniscusOverlay(isLight = isLight)
             .border(borderWidth, rimBrush, shape)
     }
 
     // Fallback when no Compose Haze backdrop is present (e.g. sibling overlay or pre-Android 12)
     val fallbackFill = tintColor ?: when {
-        clear && isLight -> Color(0xFFF6F9FF).copy(alpha = 0.42f)
-        clear -> Color(0xFF111522).copy(alpha = 0.38f)
-        isLight -> Color(0xFFFCFDFE).copy(alpha = 0.74f)
-        else -> Color(0xFF161B28).copy(alpha = 0.56f)
+        clear && isLight -> Color(0xFFEAF7FF).copy(alpha = 0.34f)
+        clear -> Color(0xFF0A1D2F).copy(alpha = 0.32f)
+        isLight -> Color(0xFFEEF9FF).copy(alpha = 0.62f)
+        else -> Color(0xFF0D2033).copy(alpha = 0.44f)
     }
     val sheenBrush = liquidGlassSheenBrush(isLight = isLight)
 
@@ -232,6 +295,7 @@ fun Modifier.liquidGlass(
         .clip(shape)
         .background(fallbackFill, shape)
         .background(sheenBrush, shape)
+        .waterMeniscusOverlay(isLight = isLight)
         .border(borderWidth, rimBrush, shape)
 }
 
@@ -254,8 +318,8 @@ fun Modifier.liquidGlassSurface(
                 ?: if (isLight) Color.White.copy(alpha = 0.97f)
                 else MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
         tintColor != null -> tintColor
-        isLight -> Color.White.copy(alpha = 0.72f)
-        else -> Color.White.copy(alpha = 0.075f)
+        isLight -> Color(0xFFEAF7FF).copy(alpha = 0.60f)
+        else -> Color(0xFF0E2538).copy(alpha = 0.30f)
     }
     val sheenBrush = liquidGlassSheenBrush(isLight = isLight)
 
@@ -265,14 +329,15 @@ fun Modifier.liquidGlassSurface(
                 m.shadow(
                     elevation = elevation,
                     shape = shape,
-                    ambientColor = Color.Black.copy(alpha = if (isLight) 0.12f else 0.45f),
-                    spotColor = Color.Black.copy(alpha = if (isLight) 0.14f else 0.55f),
+                    ambientColor = Color(0xFF0091FF).copy(alpha = if (isLight) 0.14f else 0.24f),
+                    spotColor = Color.Black.copy(alpha = if (isLight) 0.16f else 0.55f),
                 )
             } else m
         }
         .clip(shape)
         .background(fill, shape)
         .background(sheenBrush, shape)
+        .waterMeniscusOverlay(isLight = isLight)
         .border(borderWidth, rimBrush, shape)
 }
 
@@ -290,35 +355,46 @@ fun Modifier.liquidAtmosphericCanvas(
     val secondary = secondaryColor ?: Color(0xFF38BDF8)
 
     this.drawWithCache {
-        val canvasBase = if (isLight) Color(0xFFEEF3FC) else base
+        val canvasBase = if (isLight) Color(0xFFE7F3FF) else Color(0xFF050B14)
         val topOrb = Brush.radialGradient(
             colors = listOf(
-                primary.copy(alpha = if (isLight) 0.16f else 0.24f),
+                primary.copy(alpha = if (isLight) 0.28f else 0.36f),
+                Color(0xFF00D4FF).copy(alpha = if (isLight) 0.10f else 0.14f),
                 Color.Transparent,
             ),
-            center = Offset(size.width * 0.18f, size.height * 0.10f),
-            radius = size.maxDimension * 0.65f,
+            center = Offset(size.width * 0.16f, size.height * 0.08f),
+            radius = size.maxDimension * 0.68f,
         )
         val rightOrb = Brush.radialGradient(
             colors = listOf(
-                secondary.copy(alpha = if (isLight) 0.14f else 0.18f),
+                Color(0xFF00D4FF).copy(alpha = if (isLight) 0.24f else 0.28f),
+                secondary.copy(alpha = if (isLight) 0.12f else 0.16f),
                 Color.Transparent,
             ),
-            center = Offset(size.width * 0.86f, size.height * 0.42f),
-            radius = size.maxDimension * 0.58f,
+            center = Offset(size.width * 0.88f, size.height * 0.40f),
+            radius = size.maxDimension * 0.62f,
+        )
+        val midCaustic = Brush.radialGradient(
+            colors = listOf(
+                Color(0xFF7DD3FC).copy(alpha = if (isLight) 0.18f else 0.14f),
+                Color.Transparent,
+            ),
+            center = Offset(size.width * 0.30f, size.height * 0.55f),
+            radius = size.maxDimension * 0.45f,
         )
         val bottomOrb = Brush.radialGradient(
             colors = listOf(
-                primary.copy(alpha = if (isLight) 0.10f else 0.16f),
+                primary.copy(alpha = if (isLight) 0.20f else 0.26f),
                 Color.Transparent,
             ),
-            center = Offset(size.width * 0.42f, size.height * 0.90f),
-            radius = size.maxDimension * 0.62f,
+            center = Offset(size.width * 0.50f, size.height * 0.92f),
+            radius = size.maxDimension * 0.64f,
         )
         onDrawBehind {
             drawRect(canvasBase)
             drawRect(topOrb)
             drawRect(rightOrb)
+            drawRect(midCaustic)
             drawRect(bottomOrb)
         }
     }
@@ -331,18 +407,18 @@ fun liquidDialogContainerColor(): Color {
     return when {
         capabilities.reduceTransparency && isLight -> Color(0xFFFDFEFF)
         capabilities.reduceTransparency -> Color(0xFF171A24)
-        isLight -> Color(0xFFF8FAFF).copy(alpha = 0.90f)
-        else -> Color(0xFF141824).copy(alpha = 0.86f)
+        isLight -> Color(0xFFEDF8FF).copy(alpha = 0.84f)
+        else -> Color(0xFF0A1B2B).copy(alpha = 0.78f)
     }
 }
 
 /**
- * Tactile press state required by Apple HIG for custom glass controls.
+ * Fluid water-droplet spring press state for glass controls.
  */
 fun Modifier.liquidGlassPress(
     interactionSource: MutableInteractionSource,
     enabled: Boolean = true,
-    pressedScale: Float = 0.96f,
+    pressedScale: Float = 0.945f,
 ): Modifier = composed {
     val capabilities = LocalLiquidGlassCapabilities.current
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -350,8 +426,10 @@ fun Modifier.liquidGlassPress(
         targetValue = if (enabled && isPressed) pressedScale else 1f,
         animationSpec = if (capabilities.reduceMotion) {
             snap()
+        } else if (isPressed) {
+            tween(durationMillis = 85, easing = FastOutSlowInEasing)
         } else {
-            tween(durationMillis = 120, easing = FastOutSlowInEasing)
+            spring(dampingRatio = 0.52f, stiffness = 420f)
         },
         label = "liquidGlassPressScale",
     )

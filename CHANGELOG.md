@@ -3,6 +3,16 @@
 All notable changes to **Stream Any** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`), synchronized with `versionName` and `versionCode` in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
+## [5.1.0] - 2026-12-19 (`versionCode 71`)
+
+### Changed
+- **Strong Pure Water Liquid Glass** across Compose and XML:
+  - Stronger Haze 2.0.1 optical water refraction (`refractionStrength = 1.0f`, `refractionDisplacement = 28.dp`, `refractionHeightFraction = 0.72f`, `refractionFoldStrength = 0.95f`, `chromaMultiplier = 1.48f`, `chromaticAberrationStrength = 0.18f`, `depth = 1.0f`).
+  - Added `waterMeniscusOverlay` (`drawWithCache`) with crisp top specular water crest, shimmering cyan-white rim, and bottom aqua caustic glow.
+  - Upgraded `liquidAtmosphericCanvas` with deeper aquatic caustic orbs, crystal-clear water-tinted dialogs, and bouncy droplet spring press physics (`dampingRatio = 0.52f`).
+  - Upgraded `MainNavGlassBar` capsule and sliding water droplet indicator with clearer transparency, brighter meniscus rim, and bouncier spring slide.
+  - Updated all XML `liquid_glass_*.xml` drawables, `colors.xml` glass tokens, and `liquid_touch_scale.xml` with pure water aqua specular rims and bottom caustic reflections.
+
 ## [5.0.1] - 2026-12-19 (`versionCode 70`)
 
 ### Changed
