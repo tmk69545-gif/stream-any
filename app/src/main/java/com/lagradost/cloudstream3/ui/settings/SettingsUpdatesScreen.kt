@@ -102,6 +102,15 @@ object SettingsUpdatesScreen : SearchableSettings {
                             }*/
                         }
                     ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(R.string.open_github_releases),
+                        subtitle = stringResource(R.string.open_github_releases_summary),
+                        icon = painterResource(R.drawable.ic_github_logo),
+                        onClick = {
+                            CloudStreamApp.openBrowser("https://github.com/${GithubReleases.APK_USERNAME}/${GithubReleases.APK_REPOSITORY}/releases/latest")
+                        }
+                    ),
+
                     Preference.PreferenceItem.ListPreference(
                         title = stringResource(R.string.apk_installer_settings),
                         subtitle = stringResource(R.string.apk_installer_settings_des),

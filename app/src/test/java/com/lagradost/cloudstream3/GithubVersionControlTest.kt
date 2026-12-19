@@ -23,5 +23,6 @@ class GithubVersionControlTest {
         assertTrue(GithubViewModel.isNewerRelease("v5.1.0", "StreamAny-5.1.0", "5.0.9"))
         assertTrue(GithubViewModel.isNewerRelease("v6.0.0", "StreamAny-6.0.0", "5.9.9"))
         assertFalse(GithubViewModel.isNewerRelease("v4.9.1", "StreamAny-4.9.1", "5.0.0"))
+        assertTrue(GithubViewModel.isNewerRelease("v5.0.2", "v5.0.2", "5.0.1"))
     }
 }

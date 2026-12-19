@@ -856,4 +856,8 @@
     <string name="home_guide_done">Start Streaming</string>
     <string name="home_guide_replay">Home Screen Guide</string>
     <string name="home_guide_replay_summary">Replay the step-by-step walkthrough for using Stream Any</string>
+    <string name="update_open_github">Update on GitHub</string>
+    <string name="update_redirect_summary">A newer version of Stream Any is available. Tap Update on GitHub to download it from your browser.</string>
+    <string name="open_github_releases">Download Updates (GitHub)</string>
+    <string name="open_github_releases_summary">Open the Stream Any Releases page in your browser</string>
 </resources>

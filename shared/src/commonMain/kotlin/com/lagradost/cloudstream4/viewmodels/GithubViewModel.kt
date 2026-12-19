@@ -54,6 +54,8 @@ data class GithubFile(
     val tagName: String,
     /** Unique node id */
     val nodeId: String,
+    /** GitHub Release web page URL for manual download redirect */
+    val releaseUrl: String = "",
 )
 
 @Immutable

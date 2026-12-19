@@ -55,11 +55,12 @@ object InAppUpdater {
     @Serializable
     private data class GithubRelease(
         @JsonProperty("tag_name") @SerialName("tag_name") val tagName: String, // Version code
-        @JsonProperty("body") @SerialName("body") val body: String, // Description
-        @JsonProperty("assets") @SerialName("assets") val assets: List<GithubAsset>,
-        @JsonProperty("target_commitish") @SerialName("target_commitish") val targetCommitish: String, // Branch
-        @JsonProperty("prerelease") @SerialName("prerelease") val prerelease: Boolean,
-        @JsonProperty("node_id") @SerialName("node_id") val nodeId: String,
+        @JsonProperty("html_url") @SerialName("html_url") val htmlUrl: String = "",
+        @JsonProperty("body") @SerialName("body") val body: String = "", // Description
+        @JsonProperty("assets") @SerialName("assets") val assets: List<GithubAsset> = emptyList(),
+        @JsonProperty("target_commitish") @SerialName("target_commitish") val targetCommitish: String = "", // Branch
+        @JsonProperty("prerelease") @SerialName("prerelease") val prerelease: Boolean = false,
+        @JsonProperty("node_id") @SerialName("node_id") val nodeId: String = "",
     )
 
     @Serializable
@@ -115,37 +116,36 @@ object InAppUpdater {
             }
         }).toList()
 
-        val found = foundList.lastOrNull()
-        val foundAsset = found?.assets?.getOrNull(0)
-        val foundVersion = foundAsset?.name?.let { versionRegex.find(it) }
-
-        if (foundVersion == null) {
-            return Update(false, null, null, null, null)
+        val found = foundList.lastOrNull() ?: return Update(false, null, null, null, null)
+        val foundAsset = found.assets.firstOrNull {
+            it.contentType == "application/vnd.android.package-archive" || it.name.endsWith(".apk", ignoreCase = true)
         }
+        val remoteMatch = versionRegexLocal.find(found.tagName)
+            ?: foundAsset?.name?.let { versionRegex.find(it) }
+            ?: return Update(false, null, null, null, null)
 
         val currentVersion = packageName?.let {
             packageManager.getPackageInfo(it, 0)
         }
+        val currentMatch = currentVersion?.versionName?.let { versionRegexLocal.find(it) }
+            ?: return Update(false, null, null, null, null)
 
-        val shouldUpdate = if (foundAsset.browserDownloadUrl.isBlank()) {
-            false
-        } else {
-            currentVersion?.versionName?.let { versionName ->
-                versionRegexLocal.find(versionName)?.groupValues?.let {
-                    it[3].toInt() * 100_000_000 + it[4].toInt() * 10_000 + it[5].toInt()
-                }
-            }?.compareTo(
-                foundVersion.groupValues.let {
-                    it[3].toInt() * 100_000_000 + it[4].toInt() * 10_000 + it[5].toInt()
-                })!! < 0
+        val currentCode = currentMatch.groupValues.let {
+            it[3].toInt() * 100_000_000 + it[4].toInt() * 10_000 + it[5].toInt()
+        }
+        val remoteCode = remoteMatch.groupValues.let {
+            it[3].toInt() * 100_000_000 + it[4].toInt() * 10_000 + it[5].toInt()
+        }
+        val releasePageUrl = found.htmlUrl.ifBlank {
+            "https://github.com/$GITHUB_USER_NAME/$GITHUB_REPO/releases/tag/${found.tagName}"
         }
 
         return Update(
-            shouldUpdate,
-            foundAsset.browserDownloadUrl,
-            foundVersion.groupValues[2],
-            found.body,
-            found.nodeId
+            shouldUpdate = currentCode < remoteCode,
+            updateURL = releasePageUrl,
+            updateVersion = remoteMatch.groupValues[2],
+            changelog = found.body,
+            updateNodeId = found.nodeId
         )
     }
 
@@ -292,52 +292,8 @@ object InAppUpdater {
 
                 builder.setMessage(sanitizedChangelog)
                 builder.apply {
-                    setPositiveButton(R.string.update) { _, _ ->
-                        // Forcefully start any delayed installations
-                        if (ApkInstaller.delayedInstaller?.startInstallation() == true) return@setPositiveButton
-
-                        showToast(R.string.download_started, Toast.LENGTH_LONG)
-
-                        // Check if the setting hasn't been changed
-                        if (settingsManager.getInt(
-                                getString(R.string.apk_installer_key), -1
-                            ) == -1
-                        ) {
-                            // Set to legacy installer if using MIUI
-                            if (isMiUi()) {
-                                settingsManager.edit {
-                                    putInt(getString(R.string.apk_installer_key), 1)
-                                }
-                            }
-                        }
-
-                        val currentInstaller = settingsManager.getInt(
-                            getString(R.string.apk_installer_key), 1
-                        )
-
-                        when (currentInstaller) {
-                            // New method
-                            0 -> {
-                                val intent = PackageInstallerService.Companion.getIntent(
-                                    this@runAutoUpdate, update.updateURL
-                                )
-                                ContextCompat.startForegroundService(
-                                    this@runAutoUpdate, intent
-                                )
-                            }
-                            // Legacy
-                            1 -> {
-                                ioSafe {
-                                    if (!downloadUpdate(update.updateURL)) {
-                                        runOnUiThread {
-                                            showToast(
-                                                R.string.download_failed, Toast.LENGTH_LONG
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    setPositiveButton(R.string.update_open_github) { _, _ ->
+                        com.lagradost.cloudstream3.CloudStreamApp.openBrowser(update.updateURL)
                     }
 
                     setNegativeButton(R.string.cancel) { _, _ -> }

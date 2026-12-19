@@ -6,7 +6,6 @@ import com.lagradost.cloudstream4.viewmodels.GithubFile
 import com.lagradost.cloudstream4.viewmodels.GithubRepository
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.io.FileNotFoundException
 
 object GithubReleases : GithubRepository {
     @Serializable
@@ -21,12 +20,13 @@ object GithubReleases : GithubRepository {
     @Serializable
     private data class GithubRelease(
         @JsonProperty("tag_name") @SerialName("tag_name") val tagName: String, // Version code
-        @JsonProperty("body") @SerialName("body") val body: String, // Description
-        @JsonProperty("assets") @SerialName("assets") val assets: List<GithubAsset>,
-        @JsonProperty("target_commitish") @SerialName("target_commitish") val targetCommitish: String, // Branch
-        @JsonProperty("prerelease") @SerialName("prerelease") val prerelease: Boolean,
-        @JsonProperty("node_id") @SerialName("node_id") val nodeId: String,
-        @JsonProperty("created_at") @SerialName("created_at") val createdAt: String, // YYYY-MM-DDTHH:MM:SSZ
+        @JsonProperty("html_url") @SerialName("html_url") val htmlUrl: String = "", // Release web page
+        @JsonProperty("body") @SerialName("body") val body: String = "", // Description
+        @JsonProperty("assets") @SerialName("assets") val assets: List<GithubAsset> = emptyList(),
+        @JsonProperty("target_commitish") @SerialName("target_commitish") val targetCommitish: String = "", // Branch
+        @JsonProperty("prerelease") @SerialName("prerelease") val prerelease: Boolean = false,
+        @JsonProperty("node_id") @SerialName("node_id") val nodeId: String = "",
+        @JsonProperty("created_at") @SerialName("created_at") val createdAt: String = "", // YYYY-MM-DDTHH:MM:SSZ
     )
 
     @Serializable
@@ -85,22 +85,23 @@ object GithubReleases : GithubRepository {
             headers = defaultHeaders
         ).parsed<GithubRelease>()
 
-        // Find the first correct asset, given that we might have other binaries we release in the same version
+        // Prefer APK asset metadata when attached, while still supporting manual releases
+        // that link straight to the GitHub Release page.
         val foundAsset = latestRelease.assets.firstOrNull { asset ->
-            asset.contentType == contentType
+            asset.contentType == contentType || asset.name.endsWith(".apk", ignoreCase = true)
         }
-
-        if (foundAsset == null) {
-            throw FileNotFoundException()
+        val releasePageUrl = latestRelease.htmlUrl.ifBlank {
+            "https://github.com/$userName/$repository/releases/tag/${latestRelease.tagName}"
         }
 
         return GithubFile(
-            digest = foundAsset.digest,
-            downloadUrl = foundAsset.browserDownloadUrl,
-            displayName = foundAsset.name.substringBeforeLast("."),
+            digest = foundAsset?.digest,
+            downloadUrl = foundAsset?.browserDownloadUrl ?: releasePageUrl,
+            displayName = foundAsset?.name?.substringBeforeLast(".") ?: latestRelease.tagName,
             changeLog = latestRelease.body,
             tagName = latestRelease.tagName,
-            nodeId = latestRelease.nodeId
+            nodeId = latestRelease.nodeId,
+            releaseUrl = releasePageUrl,
         )
     }
 }

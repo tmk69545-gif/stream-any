@@ -3,6 +3,13 @@
 All notable changes to **Stream Any** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`), synchronized with `versionName` and `versionCode` in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
+## [5.0.1] - 2026-12-19 (`versionCode 70`)
+
+### Changed
+- **Manual GitHub Redirect Updates** — When a newer release is published on GitHub, the Pure Liquid Glass update popup now displays the changelog and opens the GitHub Release page directly in the browser (**Update on GitHub**), with no APK signing secrets required to trigger update prompts.
+- Added **Download Updates (GitHub)** shortcut under **Settings → Updates** and **Open Releases** fallback on update check errors.
+- Releases without an attached APK asset yet still notify users and redirect to the release page.
+
 ## [5.0.0] - 2026-12-19 (`versionCode 69`)
 
 First official **Stream Any** release.

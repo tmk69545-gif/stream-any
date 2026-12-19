@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Download-Latest%20APK-0091FF?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" />
   </a>
   <a href="https://github.com/tmk69545-gif/stream-any/releases">
-    <img src="https://img.shields.io/badge/Version-v5.0.0-34C759?style=for-the-badge" alt="Version v5.0.0" />
+    <img src="https://img.shields.io/badge/Version-v5.0.1-34C759?style=for-the-badge" alt="Version v5.0.1" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge" alt="License GPL-3.0" />
@@ -52,12 +52,14 @@ Stream Any tracks versions in a single source of truth: [`gradle/libs.versions.t
 
 | Key | Current Value | Purpose |
 | --- | --- | --- |
-| `versionName` | `5.0.0` | Human-readable SemVer (`MAJOR.MINOR.PATCH`), matched to git tag `vMAJOR.MINOR.PATCH` |
-| `versionCode` | `69` | Monotonically increasing Android integer version code for in-place upgrades |
+| `versionName` | `5.0.1` | Human-readable SemVer (`MAJOR.MINOR.PATCH`), matched to git tag `vMAJOR.MINOR.PATCH` |
+| `versionCode` | `70` | Monotonically increasing Android integer version code for in-place upgrades |
 
-### In-App Update Checking
+### In-App Update Checking (Manual GitHub Redirect)
 - Checks `https://api.github.com/repos/tmk69545-gif/stream-any/releases/latest` (stable releases only).
 - Compares semantic versions from the release tag (`vX.Y.Z`) and APK filename (`StreamAny-X.Y.Z.apk`) against the installed `versionName`, prompting only when a strictly newer release is published.
+- Shows a **Pure Liquid Glass** update popup with the release changelog and an **Update on GitHub** button that opens the GitHub Release page in the browser (also works even if a release has no APK attached yet).
+- **Download Updates (GitHub)** is also available anytime under **Settings → Updates**.
 - **Note:** GitHub's unauthenticated REST API only serves releases for **public** repositories. Keep the repository public if you want in-app auto-updates to work without authentication.
 
 ### Automated Release Pipeline

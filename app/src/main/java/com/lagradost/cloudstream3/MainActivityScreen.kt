@@ -3,11 +3,13 @@ package com.lagradost.cloudstream3
 import android.text.format.Formatter.formatFileSize
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,9 +21,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lagradost.cloudstream3.mvvm.getStackTracePretty
@@ -41,6 +45,7 @@ import com.lagradost.cloudstream4.compose.BlackButton
 import com.lagradost.cloudstream4.compose.Screen
 import com.lagradost.cloudstream4.compose.WhiteButton
 import com.lagradost.cloudstream4.compose.liquidDialogContainerColor
+import com.lagradost.cloudstream4.compose.liquidGlassRimBrush
 import com.lagradost.cloudstream4.rememberAppSettings
 import com.lagradost.cloudstream4.viewmodels.GithubAction
 import com.lagradost.cloudstream4.viewmodels.GithubAction.AutoSearchForUpdate
@@ -125,11 +130,15 @@ object MainActivityScreen : Screen {
                 title = stringResource(R.string.download_failed)
                 body = { Text(text = state.error.getStackTracePretty()) }
                 confirmButton = {
-                    WhiteButton(text = stringResource(R.string.check_for_update), onClick = {
-                        onAction(SearchForUpdate)
+                    WhiteButton(text = stringResource(R.string.open_github_releases), onClick = {
+                        CloudStreamApp.openBrowser("https://github.com/$APK_USERNAME/$APK_REPOSITORY/releases/latest")
+                        onAction(Dismiss)
                     })
                 }
                 dismissButton = {
+                    BlackButton(text = stringResource(R.string.check_for_update), onClick = {
+                        onAction(SearchForUpdate)
+                    })
                     BlackButton(text = stringResource(R.string.ok), onClick = {
                         onAction(Dismiss)
                     })
@@ -174,20 +183,27 @@ object MainActivityScreen : Screen {
 
             is GithubUpdateDialogState.UpdateFound -> {
                 cancelable = true
+                val targetUrl = state.file.releaseUrl.ifBlank {
+                    "https://github.com/$APK_USERNAME/$APK_REPOSITORY/releases/tag/${state.file.tagName}"
+                }
                 title = stringResource(
                     R.string.new_update_format,
                     (state.oldSha ?: BuildConfig.VERSION_NAME),
-                    (state.newSha ?: state.file.displayName)
+                    (state.newSha ?: state.file.tagName.ifBlank { state.file.displayName })
                 )
                 body = {
-                    Text(
-                        text = parseMarkdown(state.file.changeLog),
-                        modifier = Modifier.verticalScroll(rememberScrollState())
-                    )
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        if (state.file.changeLog.isNotBlank()) {
+                            Text(text = parseMarkdown(state.file.changeLog))
+                        } else {
+                            Text(text = stringResource(R.string.update_redirect_summary))
+                        }
+                    }
                 }
                 confirmButton = {
-                    WhiteButton(text = stringResource(R.string.update), onClick = {
-                        onAction(Update(state.file))
+                    WhiteButton(text = stringResource(R.string.update_open_github), onClick = {
+                        CloudStreamApp.openBrowser(targetUrl)
+                        onAction(Dismiss)
                     })
                 }
                 dismissButton = {
@@ -264,9 +280,13 @@ object MainActivityScreen : Screen {
             }
         }
 
+        val isLightDialog = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        val dialogShape = RoundedCornerShape(28.dp)
         AlertDialog(
+            shape = dialogShape,
             properties = DialogProperties(usePlatformDefaultWidth = false),
             containerColor = liquidDialogContainerColor(),
+            modifier = Modifier.border(0.75.dp, liquidGlassRimBrush(isLight = isLightDialog), dialogShape),
             onDismissRequest = {
                 if (cancelable) {
                     onAction(Dismiss)
