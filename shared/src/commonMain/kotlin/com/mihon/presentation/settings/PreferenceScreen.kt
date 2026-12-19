@@ -87,6 +87,7 @@ fun PreferenceScreen(
                                     .liquidGlassSurface(
                                         shape = rowShape,
                                         borderWidth = 0.5.dp,
+                                        showSheen = isFirst,
                                     )
                             ) {
                                 Column {

@@ -24,7 +24,7 @@
         <layer-list>
             <item>
                 <shape android:shape="oval">
-                    <solid android:color="#3814161A" />
+                    <solid android:color="#40000000" />
                 </shape>
             </item>
             <item

@@ -629,7 +629,6 @@ object ExtensionsScreen : Screen {
             item(key = "header") {
                 Spacer(modifier = Modifier.height(MaterialTheme.padding.small))
                 if (!state.searchPlugins && state.repositories.sorted.isNotEmpty()) {
-                    val isLightOverview = MaterialTheme.colorScheme.background.luminance() > 0.5f
                     val overviewShape = RoundedCornerShape(20.dp)
                     Row(
                         modifier = Modifier
@@ -637,9 +636,6 @@ object ExtensionsScreen : Screen {
                             .padding(horizontal = 16.dp, vertical = 6.dp)
                             .liquidGlassSurface(
                                 shape = overviewShape,
-                                tintColor = MaterialTheme.colorScheme.primary.copy(
-                                    alpha = if (isLightOverview) 0.10f else 0.14f
-                                ),
                                 elevation = 4.dp,
                             )
                             .padding(horizontal = 14.dp, vertical = 12.dp),

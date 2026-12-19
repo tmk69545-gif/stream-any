@@ -281,9 +281,9 @@ object SettingsFragmentScreen : Screen {
                                 .padding(horizontal = 16.dp)
                                 .liquidGlassSurface(
                                     shape = profileCardShape,
-                                    tintColor = activeTheme.primaryColor.copy(alpha = if (isLight) 0.11f else 0.14f),
-                                    elevation = 8.dp,
-                                    borderWidth = 0.85.dp,
+                                    tintColor = if (isLight) activeTheme.primaryColor.copy(alpha = 0.08f) else null,
+                                    elevation = 4.dp,
+                                    borderWidth = 0.75.dp,
                                 )
                                 .focusOutline(shape = profileCardShape)
                                 .clickable {
@@ -362,7 +362,7 @@ object SettingsFragmentScreen : Screen {
                                         .weight(1f)
                                         .liquidGlassSurface(
                                             shape = CircleShape,
-                                            tintColor = activeTheme.primaryColor.copy(alpha = 0.22f),
+                                            tintColor = activeTheme.primaryColor.copy(alpha = 0.14f),
                                         )
                                         .clickable {
                                             activity.navigate(
@@ -394,7 +394,6 @@ object SettingsFragmentScreen : Screen {
                                 .liquidGlassPress(supportInteraction, pressedScale = 0.98f)
                                 .liquidGlassSurface(
                                     shape = supportShape,
-                                    tintColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.12f else 0.16f),
                                     elevation = 4.dp,
                                 )
                                 .clickable(interactionSource = supportInteraction, indication = null) {

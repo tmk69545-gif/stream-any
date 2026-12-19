@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Download-Latest%20APK-0091FF?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" />
   </a>
   <a href="https://github.com/tmk69545-gif/stream-any/releases">
-    <img src="https://img.shields.io/badge/Version-v5.2.0-34C759?style=for-the-badge" alt="Version v5.2.0" />
+    <img src="https://img.shields.io/badge/Version-v5.2.1-34C759?style=for-the-badge" alt="Version v5.2.1" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge" alt="License GPL-3.0" />

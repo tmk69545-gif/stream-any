@@ -34,17 +34,17 @@ internal object CloudStreamPalette {
     val PrimaryDark = Color(0xFF0066CC)
     val Ongoing = Color(0xFFFF375F)
 
-    val DarkPrimaryGrayBg = Color(0xFF2C2C2E)
-    val DarkBlackBg = Color(0xFF0B0B0F)
-    val DarkIconGrayBg = Color(0xFF1C1C1E)
-    val DarkBoxItemBg = Color(0xFF161619)
-    val DarkText = Color(0xFFF5F5F7)
-    val DarkGrayText = Color(0xFF98989F)
-    val DarkIcon = Color(0xFFA1A1AA)
+    val DarkPrimaryGrayBg = Color(0xFF262626)
+    val DarkBlackBg = Color(0xFF111111)
+    val DarkIconGrayBg = Color(0xFF1A1A1A)
+    val DarkBoxItemBg = Color(0xFF161616)
+    val DarkText = Color(0xFFF5F5F5)
+    val DarkGrayText = Color(0xFF9E9E9E)
+    val DarkIcon = Color(0xFFA0A0A0)
 
     // Amoled
     val AmoledBlack = Color(0xFF000000)
-    val AmoledNearBlack = Color(0xFF161618)
+    val AmoledNearBlack = Color(0xFF121212)
 
     // Apple HIG Light Grouped Ground (#F2F2F7) + Crisp Elevated Cards (#FFFFFF)
     val LightPrimaryGrayBg = Color(0xFFE5E5EA)

@@ -283,7 +283,7 @@ fun Modifier.liquidGlass(
                     }
                 },
             )
-            .waterMeniscusOverlay(isLight = isLight)
+            .let { m -> if (borderWidth > 0.dp) m.waterMeniscusOverlay(isLight = isLight) else m }
             .border(borderWidth, rimBrush, shape)
     }
 
@@ -291,21 +291,86 @@ fun Modifier.liquidGlass(
     val fallbackFill = tintColor ?: when {
         clear && isLight -> Color.White.copy(alpha = 0.24f)
         clear -> Color.Black.copy(alpha = 0.28f)
-        isLight -> Color.White.copy(alpha = 0.52f)
-        else -> Color.White.copy(alpha = 0.10f)
+        isLight -> Color.White.copy(alpha = 0.72f)
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.86f)
     }
     val sheenBrush = liquidGlassSheenBrush(isLight = isLight)
 
     baseModifier
         .clip(shape)
         .background(fallbackFill, shape)
-        .background(sheenBrush, shape)
-        .waterMeniscusOverlay(isLight = isLight)
+        .let { m ->
+            if (borderWidth > 0.dp) {
+                m.background(sheenBrush, shape).waterMeniscusOverlay(isLight = isLight)
+            } else {
+                m
+            }
+        }
         .border(borderWidth, rimBrush, shape)
 }
 
 /**
- * Pure Liquid frosted glass card surface for content panels, profile hero cards,
+ * Subtle colorless glass rim gradient for content-layer cards and grouped settings containers.
+ * Keeps dark/AMOLED surfaces clean without bright white stripes across every row.
+ */
+private fun liquidGlassCardRimBrush(
+    isLight: Boolean,
+    isPureBlack: Boolean,
+    increaseContrast: Boolean = false,
+): Brush {
+    return when {
+        increaseContrast && isLight -> Brush.linearGradient(
+            0f to Color.Black.copy(alpha = 0.55f),
+            1f to Color.Black.copy(alpha = 0.40f),
+        )
+        increaseContrast -> Brush.linearGradient(
+            0f to Color.White.copy(alpha = 0.72f),
+            1f to Color.White.copy(alpha = 0.52f),
+        )
+        isLight -> Brush.linearGradient(
+            0f to Color.Black.copy(alpha = 0.08f),
+            0.5f to Color.Black.copy(alpha = 0.05f),
+            1f to Color.Black.copy(alpha = 0.09f),
+        )
+        isPureBlack -> Brush.linearGradient(
+            0f to Color.White.copy(alpha = 0.16f),
+            0.5f to Color.White.copy(alpha = 0.07f),
+            1f to Color.White.copy(alpha = 0.12f),
+        )
+        else -> Brush.linearGradient(
+            0f to Color.White.copy(alpha = 0.22f),
+            0.5f to Color.White.copy(alpha = 0.08f),
+            1f to Color.White.copy(alpha = 0.15f),
+        )
+    }
+}
+
+/**
+ * Gentle top sheen for content-layer glass cards so AMOLED stays pure black and
+ * pure dark stays rich neutral dark instead of washing out under heavy white bands.
+ */
+private fun liquidGlassCardSheenBrush(isLight: Boolean, isPureBlack: Boolean): Brush {
+    return when {
+        isLight -> Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.28f),
+            0.4f to Color.Transparent,
+            1f to Color.Black.copy(alpha = 0.02f),
+        )
+        isPureBlack -> Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.035f),
+            0.35f to Color.Transparent,
+            1f to Color.White.copy(alpha = 0.015f),
+        )
+        else -> Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.065f),
+            0.35f to Color.Transparent,
+            1f to Color.White.copy(alpha = 0.025f),
+        )
+    }
+}
+
+/**
+ * Theme-faithful frosted glass card surface for content panels, profile hero cards,
  * support banners, and grouped settings containers.
  */
 fun Modifier.liquidGlassSurface(
@@ -313,94 +378,61 @@ fun Modifier.liquidGlassSurface(
     tintColor: Color? = null,
     elevation: Dp = 0.dp,
     borderWidth: Dp = 0.75.dp,
+    showSheen: Boolean = true,
 ): Modifier = composed {
     val capabilities = LocalLiquidGlassCapabilities.current
-    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val rimBrush = liquidGlassRimBrush(isLight = isLight, increaseContrast = capabilities.increaseContrast)
+    val pageColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+    val isLight = pageColor.luminance() > 0.5f
+    val isPureBlack = !isLight && pageColor.luminance() < 0.002f
+    val rimBrush = liquidGlassCardRimBrush(
+        isLight = isLight,
+        isPureBlack = isPureBlack,
+        increaseContrast = capabilities.increaseContrast,
+    )
     val fill = when {
         capabilities.reduceTransparency ->
             tintColor?.copy(alpha = 0.96f)
-                ?: if (isLight) Color.White.copy(alpha = 0.97f)
-                else MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                ?: if (isLight) Color.White.copy(alpha = 0.98f)
+                else surfaceColor.copy(alpha = 0.98f)
         tintColor != null -> tintColor
-        isLight -> Color.White.copy(alpha = 0.46f)
-        else -> Color.White.copy(alpha = 0.08f)
+        isLight -> Color.White.copy(alpha = 0.88f)
+        isPureBlack -> surfaceColor.copy(alpha = 0.96f)
+        else -> surfaceColor.copy(alpha = 0.92f)
     }
-    val sheenBrush = liquidGlassSheenBrush(isLight = isLight)
+    val sheenBrush = liquidGlassCardSheenBrush(isLight = isLight, isPureBlack = isPureBlack)
 
     this
         .let { m ->
-            if (elevation > 0.dp) {
+            if (elevation > 0.dp && !isPureBlack) {
                 m.shadow(
                     elevation = elevation,
                     shape = shape,
-                    ambientColor = Color.Black.copy(alpha = if (isLight) 0.14f else 0.48f),
-                    spotColor = Color.Black.copy(alpha = if (isLight) 0.18f else 0.60f),
+                    ambientColor = Color.Black.copy(alpha = if (isLight) 0.12f else 0.45f),
+                    spotColor = Color.Black.copy(alpha = if (isLight) 0.15f else 0.55f),
                 )
             } else m
         }
         .clip(shape)
         .background(fill, shape)
-        .background(sheenBrush, shape)
-        .waterMeniscusOverlay(isLight = isLight)
+        .let { m ->
+            if (showSheen) m.background(sheenBrush, shape) else m
+        }
         .border(borderWidth, rimBrush, shape)
 }
 
 /**
- * Deep multi-orb atmospheric canvas behind Pure Liquid Glass screens so translucent glass
- * surfaces, bars, and Haze shaders visibly refract luminous gradients.
+ * Theme-faithful screen background canvas so Pure Dark, AMOLED (#000000), Light, Dracula,
+ * Lavender, Silent Blue, and Material You render their exact background without any forced blue wash.
  */
 fun Modifier.liquidAtmosphericCanvas(
     accentColor: Color? = null,
     secondaryColor: Color? = null,
 ): Modifier = composed {
     val base = MaterialTheme.colorScheme.background
-    val isLight = base.luminance() > 0.5f
-    val primary = accentColor ?: MaterialTheme.colorScheme.primary
-    val secondary = secondaryColor ?: Color(0xFF38BDF8)
-
     this.drawWithCache {
-        val canvasBase = if (isLight) Color(0xFFE7F3FF) else Color(0xFF050B14)
-        val topOrb = Brush.radialGradient(
-            colors = listOf(
-                primary.copy(alpha = if (isLight) 0.28f else 0.36f),
-                Color(0xFF00D4FF).copy(alpha = if (isLight) 0.10f else 0.14f),
-                Color.Transparent,
-            ),
-            center = Offset(size.width * 0.16f, size.height * 0.08f),
-            radius = size.maxDimension * 0.68f,
-        )
-        val rightOrb = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFF00D4FF).copy(alpha = if (isLight) 0.24f else 0.28f),
-                secondary.copy(alpha = if (isLight) 0.12f else 0.16f),
-                Color.Transparent,
-            ),
-            center = Offset(size.width * 0.88f, size.height * 0.40f),
-            radius = size.maxDimension * 0.62f,
-        )
-        val midCaustic = Brush.radialGradient(
-            colors = listOf(
-                Color(0xFF7DD3FC).copy(alpha = if (isLight) 0.18f else 0.14f),
-                Color.Transparent,
-            ),
-            center = Offset(size.width * 0.30f, size.height * 0.55f),
-            radius = size.maxDimension * 0.45f,
-        )
-        val bottomOrb = Brush.radialGradient(
-            colors = listOf(
-                primary.copy(alpha = if (isLight) 0.20f else 0.26f),
-                Color.Transparent,
-            ),
-            center = Offset(size.width * 0.50f, size.height * 0.92f),
-            radius = size.maxDimension * 0.64f,
-        )
         onDrawBehind {
-            drawRect(canvasBase)
-            drawRect(topOrb)
-            drawRect(rightOrb)
-            drawRect(midCaustic)
-            drawRect(bottomOrb)
+            drawRect(base)
         }
     }
 }
@@ -408,12 +440,16 @@ fun Modifier.liquidAtmosphericCanvas(
 @Composable
 fun liquidDialogContainerColor(): Color {
     val capabilities = LocalLiquidGlassCapabilities.current
-    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val pageColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val isLight = pageColor.luminance() > 0.5f
+    val isPureBlack = !isLight && pageColor.luminance() < 0.002f
     return when {
-        capabilities.reduceTransparency && isLight -> Color(0xFFFDFEFF)
-        capabilities.reduceTransparency -> Color(0xFF171A24)
-        isLight -> Color(0xFFF6F8FA).copy(alpha = 0.80f)
-        else -> Color(0xFF14161A).copy(alpha = 0.72f)
+        capabilities.reduceTransparency && isLight -> Color.White
+        capabilities.reduceTransparency -> surfaceColor
+        isLight -> Color(0xFFF6F6F6).copy(alpha = 0.94f)
+        isPureBlack -> surfaceColor.copy(alpha = 0.94f)
+        else -> surfaceColor.copy(alpha = 0.92f)
     }
 }
 

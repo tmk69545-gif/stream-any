@@ -208,7 +208,7 @@ object AccountScreen {
                             modifier = Modifier
                                 .liquidGlassSurface(
                                     shape = CircleShape,
-                                    tintColor = activeTheme.primaryColor.copy(alpha = 0.16f),
+                                    tintColor = activeTheme.primaryColor.copy(alpha = 0.10f),
                                 )
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
                         ) {
@@ -488,7 +488,7 @@ object AccountScreen {
                             .fillMaxWidth()
                             .liquidGlassSurface(
                                 shape = RoundedCornerShape(20.dp),
-                                tintColor = selectedTheme.primaryColor.copy(alpha = if (isLight) 0.09f else 0.12f),
+                                tintColor = selectedTheme.primaryColor.copy(alpha = if (isLight) 0.08f else 0.06f),
                             )
                             .padding(14.dp),
                         horizontalAlignment = Alignment.Start,

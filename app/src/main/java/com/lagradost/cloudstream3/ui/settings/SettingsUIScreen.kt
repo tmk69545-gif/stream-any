@@ -122,7 +122,12 @@ object SettingsUIScreen : SearchableSettings {
                         },
                         iconProvider = { k, _ ->
                             val theme = modeToTheme(perfToMode(k), CloudStreamPrimaryColor.NORMAL)
-                            RoundColor(theme.background)
+                            val swatch = if (theme.background == Color.Black && theme.surfaceContainer != Color.Black) {
+                                theme.surfaceContainer
+                            } else {
+                                theme.background
+                            }
+                            RoundColor(swatch)
                         },
                         onValueChanged = { newValue ->
                             settings.ui.theme.set(newValue) // We need to set before we recreate

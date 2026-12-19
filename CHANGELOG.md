@@ -3,6 +3,14 @@
 All notable changes to **Stream Any** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`), synchronized with `versionName` and `versionCode` in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
+## [5.2.1] - 2026-12-19 (`versionCode 73`)
+
+### Fixed
+- **Settings Blue Wash & Theme-Faithful Canvas** — Fixed `liquidAtmosphericCanvas()` ignoring `MaterialTheme.colorScheme.background` and painting a hardcoded navy/cyan orb background (`#050B14`, `#00D4FF`, `#38BDF8`, `#7DD3FC`) across Settings, all Settings subpages (`Scaffold`), Extensions, and Account screens.
+- **Pure Dark & AMOLED Dark Modes** — Fixed `ColorPreference.loadThemeMode()` reading the wrong preference key (`"theme_key"` instead of `"app_theme_key"`), fixed `AmoledMode` `iconGrayBackground` from `#0B0B0F` to pure `#000000`, aligned `amoledLightScheme()` `surfaceContainer` and neutral dark tokens in `colors.xml` and `Palette.kt` (removing cool blue casts), and updated `SettingsUIScreen` theme swatch previews so Dark and AMOLED are visually distinct.
+- **Theme-Aware Cards, Dialogs & Drawables** — Updated `liquidGlassSurface()`, `liquidDialogContainerColor()`, `MainNavGlassBar` fallback fill, and XML glass drawables (`liquid_glass_card`, `liquid_glass_dialog_bg`, `liquid_glass_sheet_bg`, `liquid_glass_header_bar`, `liquid_glass_episode_card`, `liquid_glass_capsule`, `liquid_glass_pill`, `liquid_glass_result_action_circle`) to honor theme attributes (`?attr/boxItemBackground`, `?attr/iconGrayBackground`, `?attr/primaryBlackBackground`, `?attr/primaryGrayBackground`) or pure neutral black instead of hardcoded slate-blue `#14161A`.
+- **Cleaner Settings Rows & Flat App Bars** — Softened card glass sheen/rims, passed `showSheen = isFirst` in `PreferenceScreen` to avoid stacked white dome stripes across grouped settings rows, removed blue tint washes from the Settings Support card, Profile hero card (dark mode), and Extensions overview banner, and skipped `waterMeniscusOverlay` on flat `0.dp`-border `AppBar` headers.
+
 ## [5.2.0] - 2026-12-19 (`versionCode 72`)
 
 ### Changed

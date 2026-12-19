@@ -5,7 +5,7 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="#DC181A20" />
+                    <solid android:color="?attr/primaryGrayBackground" />
                     <corners android:radius="18dp" />
                 </shape>
             </item>
@@ -28,7 +28,7 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="#B814161A" />
+                    <solid android:color="?attr/boxItemBackground" />
                     <corners android:radius="18dp" />
                 </shape>
             </item>
@@ -48,12 +48,12 @@
                 <shape android:shape="rectangle">
                     <gradient
                         android:angle="270"
-                        android:centerColor="#08FFFFFF"
-                        android:endColor="#2AFFFFFF"
-                        android:startColor="#48FFFFFF" />
+                        android:centerColor="#04FFFFFF"
+                        android:endColor="#0CFFFFFF"
+                        android:startColor="#16FFFFFF" />
                     <stroke
-                        android:width="1dp"
-                        android:color="@color/liquidGlassStrokeSubtle" />
+                        android:width="0.75dp"
+                        android:color="#2EFFFFFF" />
                     <corners android:radius="18dp" />
                 </shape>
             </item>

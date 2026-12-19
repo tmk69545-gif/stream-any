@@ -253,7 +253,7 @@ private fun MainNavGlassCapsule(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF14161A).copy(alpha = 0.58f), capsuleShape),
+                    .background(Color.Black.copy(alpha = 0.62f), capsuleShape),
             )
         }
 

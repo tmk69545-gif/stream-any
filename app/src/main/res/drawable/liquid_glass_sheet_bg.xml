@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#CC14161A" />
+            <solid android:color="?attr/iconGrayBackground" />
             <corners
                 android:topLeftRadius="@dimen/rounded_dialog_radius"
                 android:topRightRadius="@dimen/rounded_dialog_radius" />
@@ -25,12 +25,12 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:centerColor="#08FFFFFF"
-                android:endColor="#28FFFFFF"
-                android:startColor="#4AFFFFFF" />
+                android:centerColor="#04FFFFFF"
+                android:endColor="#0EFFFFFF"
+                android:startColor="#1CFFFFFF" />
             <stroke
-                android:width="1.1dp"
-                android:color="@color/liquidGlassStrokeHighlight" />
+                android:width="0.85dp"
+                android:color="#3AFFFFFF" />
             <corners
                 android:topLeftRadius="@dimen/rounded_dialog_radius"
                 android:topRightRadius="@dimen/rounded_dialog_radius" />
