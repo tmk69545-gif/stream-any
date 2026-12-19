@@ -1,33 +1,27 @@
-name: ⭐ Feature request
-description: Suggest a feature to improve the app
+name: ⭐ Feature Request
+description: Suggest an improvement for Stream Any
 labels: [enhancement]
 body:
-
   - type: textarea
     id: feature-description
     attributes:
       label: Describe your suggested feature
-      description: How can an existing source be improved?
-      placeholder: |
-        Example:
-          "It should work like this..."
+      placeholder: Describe what you would like added or improved.
     validations:
       required: true
 
   - type: textarea
     id: other-details
     attributes:
-      label: Other details
-      placeholder: |
-        Additional details and attachments.
+      label: Additional context
+      placeholder: Screenshots, mockups, or references.
 
   - type: checkboxes
     id: acknowledgements
     attributes:
       label: Acknowledgements
-      description: Your issue will be closed if you haven't done these steps.
       options:
-        - label: My suggestion is **NOT** about adding a new provider
+        - label: My request is for the **Stream Any app** (not a third-party provider).
           required: true
-        - label: I have searched the existing issues and this is a new ticket, **NOT** a duplicate or related to another open issue.
+        - label: I searched existing issues and this is not a duplicate.
           required: true

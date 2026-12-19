@@ -75,9 +75,9 @@ object MainActivityScreen : Screen {
                 updater = ApkUpdater,
                 repository = GithubReleases,
             ).apply {
-                // Skip upstream auto-update prompts on this custom Stream Any build.
                 if (!hasSearchedForUpdate && !PluginManager.isSafeMode()) {
                     hasSearchedForUpdate = true
+                    onAction(GithubAction.AutoSearchForUpdate)
                 }
             }
         }

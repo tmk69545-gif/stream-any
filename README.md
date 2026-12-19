@@ -1,112 +1,106 @@
-# CloudStream
+<p align="center">
+  <img src="app/src/main/res/drawable-xhdpi/stream_any_banner_art.png" alt="Stream Any Banner" width="720" />
+</p>
 
-**⚠️ Warning: By default, this app doesn't provide any video sources; you have to install extensions to add functionality to the app.**
-<p align="left"><a href="https://github.com/recloudstream/cloudstream/releases/download/pre-release/app-prerelease-release.apk"><img src=".github/images/download-cloudstream-pre.png" alt="Download Cloudstream Pre-Release" width=430/></a></p>
+<h1 align="center">Stream Any</h1>
 
-[![Discord](https://invidget.switchblade.xyz/5Hus6fM)](https://discord.gg/5Hus6fM)
+<p align="center">
+  A Pure Liquid Glass Android &amp; Android TV streaming app with 32+ built-in repositories, pre-installed Megix Repo providers, and an interactive first-run walkthrough.
+</p>
 
+<p align="center">
+  <a href="https://github.com/tmk69545-gif/stream-any/releases/latest">
+    <img src="https://img.shields.io/badge/Download-Latest%20APK-0091FF?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" />
+  </a>
+  <a href="https://github.com/tmk69545-gif/stream-any/releases">
+    <img src="https://img.shields.io/badge/Version-v5.0.0-34C759?style=for-the-badge" alt="Version v5.0.0" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge" alt="License GPL-3.0" />
+  </a>
+</p>
 
-## Table of Contents: 
-+ [About Us:](#about_us)
-+ [Installation Steps:](#install_rules)
-+ [Contributing:](#contributing)
-+ [Issues:](#issues)
-  + [Bugs Reports:](#bug_report)
-  + [Enhancement:](#enhancment)
-+ [Extension Development:](#extensions)
-+ [Language Support:](#languages)
-+ [Further Sources](#contact_and_sources)
+---
 
+## Features
 
-<a id="about_us"></a>
+- **Pure Liquid Glass UI** — Apple-inspired translucent frosted surfaces, diagonal specular rims, adaptive Haze blur, floating glass bottom navigation capsule, and tactile press/focus animations (`liquid_touch_scale`).
+- **Pre-installed Megix Repo** — Bundled out of the box with 5 ready-to-stream providers (`Bollyflix`, `CineStream`, `MoviesDrive`, `Moviesmod`, `VegaMovies`) plus automatic online updates. User deletions are respected.
+- **32+ Built-in Repositories** — Curated live repositories available directly in **Settings → Extensions**.
+- **Upgraded Movie & Series Info Pages** — Elevated poster hero, frosted metadata pills, Liquid Glass synopsis card, tactile episode cards, quick circular top actions, and pill CTAs for Watch / Resume / Next Episode.
+- **Redesigned Setup & Home Guide** — All 5 setup screens use Stream Any Liquid Glass styling, followed by a 5-step first-time Home Screen walkthrough with progress dots, tips, and a **Skip** button (replayable anytime via **Settings → Updates → Home Screen Guide**).
+- **8 Profile Accent Themes** — Liquid Glass avatar presets and matching profile theme accents.
+- **Clean, Ad-Free Experience** — No ads, no tracking/analytics, stable releases only (no pre-release clutter), Phone & Android TV support, Chromecast, and offline downloads.
+- **In-App Support** — Built-in UPI QR popup (`8271390895@ybl`) accessible from **Settings**.
 
-## About us: 
+---
 
-**CloudStream is a media center that prioritizes and emphasizes complete freedom and flexibility for users and developers.** 
+## Installation
 
-CloudStream is an extension-based multimedia player with tracking support. There are extensions to view videos from: 
+1. Open the [**Releases**](https://github.com/tmk69545-gif/stream-any/releases/latest) page and download the latest signed **`StreamAny-<version>.apk`**.
+2. Enable **Install from unknown sources** for your browser or file manager if prompted.
+3. Install the APK on your Android phone (Android 6.0+) or Android TV.
+4. Launch **Stream Any**, complete or skip the setup & Home Screen guide, and start streaming with the pre-installed Megix providers.
 
-+ [Librevox (audio-books)](https://librivox.org/) 
-+ [Youtube](https://www.youtube.com/)
-+ [Twitch](https://www.twitch.tv/)
-+ [iptv-org (A collection of publicly available IPTV (Internet Protocol television) channels from all over the world.)](https://github.com/iptv-org/iptv) 
-+ [nginx](https://nginx.org/)
-+ And more... 
+> **Package ID:** `com.streamany.app` (Release) / `com.streamany.app.debug` (Debug)
 
+---
 
-**Please don't create illegal extensions or use any that host any copyrighted media.** For more details about our stance on the DMCA and EUCD, you can read about it on our organization: [reCloudStream](https://github.com/recloudstream)
+## Version Control & GitHub Releases
 
-#### Important Copyright Note: 
+Stream Any tracks versions in a single source of truth: [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
-Our documentation is unmaintained and open to contributions; therefore, apps and sources, extensions in recommended sources, and recommended apps are not officially moderated or endorsed by CloudStream; if you or another copyright owner identify an extension that breaches your copyright, please let us know. 
+| Key | Current Value | Purpose |
+| --- | --- | --- |
+| `versionName` | `5.0.0` | Human-readable SemVer (`MAJOR.MINOR.PATCH`), matched to git tag `vMAJOR.MINOR.PATCH` |
+| `versionCode` | `69` | Monotonically increasing Android integer version code for in-place upgrades |
 
+### In-App Update Checking
+- Checks `https://api.github.com/repos/tmk69545-gif/stream-any/releases/latest` (stable releases only).
+- Compares semantic versions from the release tag (`vX.Y.Z`) and APK filename (`StreamAny-X.Y.Z.apk`) against the installed `versionName`, prompting only when a strictly newer release is published.
+- **Note:** GitHub's unauthenticated REST API only serves releases for **public** repositories. Keep the repository public if you want in-app auto-updates to work without authentication.
 
-#### Features:
-+ **AdFree**, No ads whatsoever
-+ No tracking/analytics
-+ Bookmarks
-+ Phone and TV support
-+ Chromecast
-+ Extension system for personal customization
+### Automated Release Pipeline
+- **CI (`.github/workflows/ci.yml`)** — Compiles `:shared` & `:desktopApp`, runs `:app:testStableDebugUnitTest`, and builds `:app:assembleStableDebug` on pushes to `master` and pull requests.
+- **Release (`.github/workflows/release.yml`)** — Triggered when pushing a tag matching `v*.*.*` (or via manual `workflow_dispatch`):
+  1. Verifies the git tag matches `versionName` in `gradle/libs.versions.toml`.
+  2. Runs unit tests and builds `:app:assembleStableRelease`.
+  3. Signs `StreamAny-<version>.apk` using GitHub Actions Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) if configured, and generates a `.sha256` checksum.
+  4. Publishes the APK and checksum to a GitHub Release with auto-generated release notes.
 
+### Cutting a New Release
+1. Bump `versionCode` and `versionName` in [`gradle/libs.versions.toml`](gradle/libs.versions.toml) and update [`CHANGELOG.md`](CHANGELOG.md).
+2. Commit and push to `master`:
+   ```bash
+   git add gradle/libs.versions.toml CHANGELOG.md
+   git commit -m "chore(release): v5.0.1"
+   git tag -a v5.0.1 -m "Stream Any v5.0.1"
+   git push origin master --tags
+   ```
 
-<a id="install_rules"></a>
+See [`CHANGELOG.md`](CHANGELOG.md) for version history.
 
-## Installation: 
+---
 
-Our documentation provides the steps to install and configure CloudStream for your streaming needs.
+## Building from Source
 
-[Getting Started With CloudStream:](https://recloudstream.github.io/csdocs/)
+Requires **JDK 17** and **Android SDK** (compileSdk 37).
 
-<a id="contributing"></a>
+```bash
+./gradlew :shared:compileKotlinJvm :desktopApp:compileKotlinJvm :app:testStableDebugUnitTest :app:assembleStableDebug :app:assembleStableRelease
+```
 
-## Contributing:
-We **happily** accept any contributions to our project. To find out where you can start contributing towards the project, please look [at our issues tab](/cloudstream/issues)
+To sign the release APK locally, place your keystore outside version control (`.gitignore` excludes `*.keystore` and `*.jks`) and sign with `zipalign` + `apksigner`.
 
+---
 
+## Reporting Issues
 
-<a id="issues"></a> 
- 
-### Issues: 
-While we **actively** accept issues and pull requests, we do require you fill out an [template](https://github.com/recloudstream/cloudstream/issues/new/choose) for issues. These include the following:
+- **Bug Reports:** [Open a bug report](https://github.com/tmk69545-gif/stream-any/issues/new?template=application-bug.yml)
+- **Feature Requests:** [Suggest a feature](https://github.com/tmk69545-gif/stream-any/issues/new?template=feature-request.yml)
 
-<a id="bug_report"></a>
+---
 
-- [Bug Report Template: ](https://github.com/recloudstream/cloudstream/issues/new?assignees=&labels=bug&projects=&template=application-bug.yml)
-  - For bug reports, we want as much info as possible, including your downloaded version of CloudeStream, device and updated version (if possible, current API),
-    expected behavior of the program, and the actual behavior that the program did, most importantly we require clear, reproducible steps of the bug. If your bug can't be       reproduced, it is unlikely we'll work on your issue.
-    
-<a id="enhancment"></a>
-  
-- [Feature Request Template: ](https://github.com/recloudstream/cloudstream/issues/new?assignees=&labels=enhancement&projects=&template=feature-request.yml)
-  - Before adding a feature request, please check to see if a feature request already has been requested.  
+## Credits & License
 
-
-### Extensions:
- 
-**Further details on creating extensions for CloudStream are found in our documentation.**
-
-[Guide: For Extension Developers](https://recloudstream.github.io/csdocs/devs/gettingstarted/) 
-
-<a id="contact_and_sources"></a>
-
-## Further Sources: 
-
-As well as providing clear install steps, our [website](https://dweb.link/ipns/cloudstream.on.fleek.co/) includes a wide variety of other tools, such as: 
-- [Troubleshooting](https://recloudstream.github.io/csdocs/troubleshooting/)
-- [Further CloudStream Repositories](https://recloudstream.github.io/csdocs/repositories/) 
-- Set-Up for other devices, such as:
-  - [Android TV](https://recloudstream.github.io/csdocs/other-devices/tv/)
-  - [Windows](https://recloudstream.github.io/csdocs/other-devices/windows/)
-  - [Linux](https://recloudstream.github.io/csdocs/other-devices/linux/)
-- And more...
-
-<a id="languages"> </a>  
-
-### Supported languages:
-
-Even if you can't contribute to the code or documentation, we always look for those who can contribute to translation and language support. Your contribution is exceptionally appreciated; you can check our translation from the figure below. 
-
-<a href="https://hosted.weblate.org/engage/cloudstream/">
-  <img src="https://hosted.weblate.org/widgets/cloudstream/-/app/multi-auto.svg" alt="Translation status" />
-</a>
+Stream Any is a customized fork based on [CloudStream](https://github.com/recloudstream/cloudstream) and is distributed under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE) for full terms.

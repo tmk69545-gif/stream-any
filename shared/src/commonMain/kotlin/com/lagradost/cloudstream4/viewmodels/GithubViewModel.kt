@@ -290,8 +290,8 @@ class GithubViewModel(
             contentType = remoteContentType
         )
 
-        // If on stable, only check that the display name matches
-        if (!prerelease && release.displayName == versionName) {
+        // If on stable, compare semantic versions from tag/asset name against installed versionName.
+        if (!prerelease && !isNewerRelease(release.tagName, release.displayName, versionName)) {
             updateState {
                 copy(dialog = baseDialog.copy(state = GithubUpdateDialogState.NoUpdateFound))
             }
@@ -316,6 +316,39 @@ class GithubViewModel(
                     )
                 )
             )
+        }
+    }
+
+    companion object {
+        private val SEMVER_REGEX = Regex("""(\d+)\.(\d+)\.(\d+)""")
+
+        fun parseSemVer(raw: String): Triple<Int, Int, Int>? {
+            val match = SEMVER_REGEX.find(raw) ?: return null
+            return Triple(
+                match.groupValues[1].toIntOrNull() ?: return null,
+                match.groupValues[2].toIntOrNull() ?: return null,
+                match.groupValues[3].toIntOrNull() ?: return null,
+            )
+        }
+
+        /**
+         * Returns true only when the remote GitHub release (tag or APK asset display name)
+         * represents a strictly newer semantic version than [currentVersion].
+         */
+        fun isNewerRelease(
+            tagName: String,
+            displayName: String,
+            currentVersion: String,
+        ): Boolean {
+            val current = parseSemVer(currentVersion)
+            val remote = parseSemVer(tagName) ?: parseSemVer(displayName)
+            if (current == null || remote == null) {
+                val normalizedTag = tagName.removePrefix("v")
+                return displayName != currentVersion && normalizedTag != currentVersion.removePrefix("v")
+            }
+            if (remote.first != current.first) return remote.first > current.first
+            if (remote.second != current.second) return remote.second > current.second
+            return remote.third > current.third
         }
     }
 }
