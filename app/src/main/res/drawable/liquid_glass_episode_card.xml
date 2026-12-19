@@ -5,7 +5,7 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="#E60E273D" />
+                    <solid android:color="#DC181A20" />
                     <corners android:radius="18dp" />
                 </shape>
             </item>
@@ -14,8 +14,8 @@
                     <gradient
                         android:angle="270"
                         android:centerColor="#10FFFFFF"
-                        android:endColor="#3867E8F9"
-                        android:startColor="#46E0F9FF" />
+                        android:endColor="#3CFFFFFF"
+                        android:startColor="#56FFFFFF" />
                     <stroke
                         android:width="1.2dp"
                         android:color="@color/liquidGlassClearStroke" />
@@ -28,17 +28,29 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="#CC0B1E30" />
+                    <solid android:color="#B814161A" />
                     <corners android:radius="18dp" />
+                </shape>
+            </item>
+            <item
+                android:bottom="1.2dp"
+                android:left="1.2dp"
+                android:right="1.2dp"
+                android:top="1.2dp">
+                <shape android:shape="rectangle">
+                    <stroke
+                        android:width="1.5dp"
+                        android:color="#48000000" />
+                    <corners android:radius="16.8dp" />
                 </shape>
             </item>
             <item>
                 <shape android:shape="rectangle">
                     <gradient
                         android:angle="270"
-                        android:centerColor="#06FFFFFF"
-                        android:endColor="#2267E8F9"
-                        android:startColor="#30E0F9FF" />
+                        android:centerColor="#08FFFFFF"
+                        android:endColor="#2AFFFFFF"
+                        android:startColor="#48FFFFFF" />
                     <stroke
                         android:width="1dp"
                         android:color="@color/liquidGlassStrokeSubtle" />

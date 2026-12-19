@@ -1,7 +1,10 @@
 package com.lagradost.cloudstream3
 
+import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.ui.viewinterop.AndroidView
+import com.lagradost.cloudstream3.ui.glass.LiveRefractiveGlassBackdropView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -43,9 +46,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -122,6 +129,7 @@ fun MainNavGlassBarOverlay(
     visible: Boolean,
     selectedDestinationId: Int,
     @DrawableRes libraryCustomIconRes: Int?,
+    backdropSourceView: View? = null,
     onSelectTab: (Int) -> Unit,
     onLongPressTab: (Int) -> Unit,
 ) {
@@ -150,13 +158,15 @@ fun MainNavGlassBarOverlay(
             ) {
                 LiquidGlassScrollEdgeFade(
                     isTop = false,
-                    height = 88.dp,
+                    height = 54.dp,
+                    edgeColor = Color.Black.copy(alpha = 0.36f),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
                 MainNavGlassCapsule(
                     selectedDestinationId = selectedDestinationId,
                     libraryCustomIconRes = libraryCustomIconRes,
+                    backdropSourceView = backdropSourceView,
                     onSelectTab = onSelectTab,
                     onLongPressTab = onLongPressTab,
                     modifier = Modifier
@@ -176,35 +186,95 @@ fun MainNavGlassBarOverlay(
 private fun MainNavGlassCapsule(
     selectedDestinationId: Int,
     @DrawableRes libraryCustomIconRes: Int?,
+    backdropSourceView: View?,
     onSelectTab: (Int) -> Unit,
     onLongPressTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val capabilities = LocalLiquidGlassCapabilities.current
     val haptic = LocalHapticFeedback.current
-    val isLight = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val density = LocalDensity.current
     val capsuleShape = RoundedCornerShape(50)
     val selectedIndex = remember(selectedDestinationId) {
         phoneGlassTabs.indexOfFirst { it.destinationId == selectedDestinationId }.coerceAtLeast(0)
     }
 
-    val liquidDockTint = if (isLight) {
-        Color(0xFFE9F7FF).copy(alpha = 0.44f)
-    } else {
-        Color(0xFF0A1D2F).copy(alpha = 0.30f)
-    }
+    val blurPx = with(density) { 10.dp.toPx() }
+    val refractionPx = with(density) { 26.dp.toPx() }
+
+    val outerRimBrush = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.96f),
+        0.18f to Color.White.copy(alpha = 0.56f),
+        0.50f to Color.White.copy(alpha = 0.24f),
+        0.82f to Color.White.copy(alpha = 0.58f),
+        1f to Color.White.copy(alpha = 0.92f),
+    )
+    val innerRimBrush = Brush.verticalGradient(
+        0f to Color.Black.copy(alpha = 0.16f),
+        0.40f to Color.Transparent,
+        0.82f to Color.Black.copy(alpha = 0.34f),
+        1f to Color.Black.copy(alpha = 0.42f),
+    )
 
     BoxWithConstraints(
         modifier = modifier
-            .liquidGlass(
-                backdrop = null,
+            .shadow(
+                elevation = 22.dp,
                 shape = capsuleShape,
-                clear = true,
-                tintColor = liquidDockTint,
-                elevation = 24.dp,
-                borderWidth = 1.15.dp,
-            ),
+                ambientColor = Color.Black.copy(alpha = 0.42f),
+                spotColor = Color.Black.copy(alpha = 0.56f),
+            )
+            .clip(capsuleShape),
     ) {
+        // Real-time GPU refractive lens capturing live scrolling content behind the capsule
+        if (backdropSourceView != null && !capabilities.reduceTransparency) {
+            AndroidView(
+                factory = { ctx ->
+                    LiveRefractiveGlassBackdropView(ctx).apply {
+                        configure(
+                            source = backdropSourceView,
+                            blurPx = blurPx,
+                            refractionPx = refractionPx,
+                            frostAlpha = 0.08f,
+                        )
+                    }
+                },
+                update = { view ->
+                    view.configure(
+                        source = backdropSourceView,
+                        blurPx = blurPx,
+                        refractionPx = refractionPx,
+                        frostAlpha = 0.08f,
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF14161A).copy(alpha = 0.58f), capsuleShape),
+            )
+        }
+
+        // Neutral colorless dome gloss & bottom refraction shadow (exact Image 1 glass feel)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.44f),
+                        0.22f to Color.White.copy(alpha = 0.12f),
+                        0.52f to Color.Transparent,
+                        0.84f to Color.Black.copy(alpha = 0.18f),
+                        1f to Color.White.copy(alpha = 0.24f),
+                    ),
+                    capsuleShape,
+                )
+                .border(2.2.dp, innerRimBrush, capsuleShape)
+                .border(1.1.dp, outerRimBrush, capsuleShape),
+        )
+
         val innerHorizontalPadding = 5.dp
         val innerVerticalPadding = 5.dp
         val slotWidth = ((maxWidth - innerHorizontalPadding * 2) / phoneGlassTabs.size).coerceAtLeast(0.dp)
@@ -214,33 +284,23 @@ private fun MainNavGlassCapsule(
                 snap()
             } else {
                 spring(
-                    dampingRatio = 0.62f,
+                    dampingRatio = 0.68f,
                     stiffness = 380f,
                 )
             },
             label = "glassTabIndicatorOffset",
         )
 
-        val pillBrush = if (isLight) {
-            Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.72f),
-                0.35f to Color(0xFF67E8F9).copy(alpha = 0.24f),
-                0.75f to MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                1f to Color(0xFF38BDF8).copy(alpha = 0.32f),
-            )
-        } else {
-            Brush.verticalGradient(
-                0f to Color(0xFFB8F0FF).copy(alpha = 0.30f),
-                0.35f to MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                0.75f to Color(0xFF0091FF).copy(alpha = 0.26f),
-                1f to Color(0xFF67E8F9).copy(alpha = 0.32f),
-            )
-        }
-        val pillRimBrush = Brush.linearGradient(
-            0f to Color.White.copy(alpha = if (isLight) 0.98f else 0.76f),
-            0.30f to Color(0xFFA8ECFF).copy(alpha = if (isLight) 0.70f else 0.42f),
-            0.60f to Color.White.copy(alpha = if (isLight) 0.20f else 0.12f),
-            1f to Color(0xFF67E8F9).copy(alpha = if (isLight) 0.72f else 0.48f),
+        // Neutral smoked translucent active oval matching the reference mockup
+        val pillBrush = Brush.verticalGradient(
+            0f to Color.Black.copy(alpha = 0.26f),
+            0.55f to Color.Black.copy(alpha = 0.36f),
+            1f to Color.Black.copy(alpha = 0.42f),
+        )
+        val pillRimBrush = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.52f),
+            0.40f to Color.White.copy(alpha = 0.10f),
+            1f to Color.White.copy(alpha = 0.34f),
         )
 
         Box(
@@ -255,7 +315,7 @@ private fun MainNavGlassCapsule(
                     .fillMaxHeight()
                     .clip(capsuleShape)
                     .background(pillBrush, capsuleShape)
-                    .border(1.dp, pillRimBrush, capsuleShape),
+                    .border(0.75.dp, pillRimBrush, capsuleShape),
             )
 
             Row(
@@ -265,11 +325,7 @@ private fun MainNavGlassCapsule(
                 phoneGlassTabs.forEachIndexed { index, tab ->
                     val isSelected = index == selectedIndex
                     val interactionSource = remember(tab.destinationId) { MutableInteractionSource() }
-                    val tint = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f)
-                    }
+                    val tint = if (isSelected) Color.White else Color.White.copy(alpha = 0.88f)
                     val iconId = when {
                         tab.destinationId == R.id.navigation_library && libraryCustomIconRes != null ->
                             libraryCustomIconRes
@@ -325,6 +381,11 @@ private fun MainNavGlassCapsule(
                                 lineHeight = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 letterSpacing = 0.sp,
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.45f),
+                                    offset = Offset(0f, 1f),
+                                    blurRadius = 3f,
+                                ),
                             ),
                         )
                     }

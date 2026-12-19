@@ -3,6 +3,12 @@
 All notable changes to **Stream Any** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`), synchronized with `versionName` and `versionCode` in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
+## [5.2.0] - 2026-12-19 (`versionCode 72`)
+
+### Changed
+- **Real-Time Optical Liquid Glass (`LiveRefractiveGlassBackdropView`)** — Zero-copy GPU `RenderNode` + Android 13+ AGSL SDF refraction shader wired directly behind the floating bottom navigation capsule (`nav_host_fragment`), warping live scrolling movie posters along the curved ends and bottom lip with subtle RGB chromatic dispersion, razor-clear rim optics transitioning to a frosted center, dark total-internal-reflection inner band, and crisp pure-white outer specular rim.
+- **Colorless Thick-Glass Redesign (No Content Changes)** — Removed cyan/blue tinting from `LiquidGlass.kt`, `MainNavGlassBar.kt`, `colors.xml`, and all `liquid_glass_*.xml` drawables to match crystal-clear optical glass capsules and orbs, with neutral smoked translucent active tab pill and crisp white icons/labels.
+
 ## [5.1.0] - 2026-12-19 (`versionCode 71`)
 
 ### Changed

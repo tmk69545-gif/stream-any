@@ -1397,6 +1397,7 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                                 visible = isPhoneGlassNavVisible,
                                 selectedDestinationId = currentNavDestinationId,
                                 libraryCustomIconRes = libraryCustomIconRes,
+                                backdropSourceView = navHostFragment,
                                 onSelectTab = { destId -> navigateToDestination(destId) },
                                 onLongPressTab = { destId -> scrollTabToTop(destId) },
                             )
