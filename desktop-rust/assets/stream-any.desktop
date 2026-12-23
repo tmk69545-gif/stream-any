@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Stream Any
+Comment=Low-memory Liquid Glass streaming client for Linux & Windows
+Exec=stream-any
+Icon=stream-any
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;Player;
+Keywords=movies;series;anime;iptv;m3u;stream;
+StartupWMClass=stream-any
