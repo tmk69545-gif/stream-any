@@ -1,12 +1,16 @@
-use std::fs;
-use std::time::Duration;
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::models::{
-    APP_VERSION, ContentCategory, EpisodeItem, GITHUB_REPO, HttpAddon, M3uPlaylist, MediaItem,
-    MediaKind, ReleaseInfo, StreamLink,
+    APP_VERSION, AppEvent, ContentCategory, EpisodeItem, GITHUB_REPO, HttpAddon, M3uPlaylist,
+    MediaItem, MediaKind, ReleaseInfo, StreamLink,
 };
+use crate::storage::downloads_dir;
+use crate::worker::EventSender;
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
@@ -56,9 +60,10 @@ pub fn fetch_catalog(
     playlists: &[M3uPlaylist],
 ) -> Result<Vec<MediaItem>, String> {
     match category {
+        ContentCategory::FreeMovies => fetch_archive_movies(None),
         ContentCategory::Movies => fetch_cinemeta_movies(None),
         ContentCategory::Series => fetch_tvmaze_shows(None),
-        ContentCategory::Anime => fetch_jikan_anime(None),
+        ContentCategory::Anime => fetch_anilist_anime(None),
         ContentCategory::Streams => Ok(playlists
             .iter()
             .flat_map(|p| p.entries.iter().cloned())
@@ -78,9 +83,10 @@ pub fn search_source(
         return Ok(Vec::new());
     }
     match source {
+        "free" => fetch_archive_movies(Some(q)),
         "movies" => fetch_cinemeta_movies(Some(q)),
         "series" => fetch_tvmaze_shows(Some(q)),
-        "anime" => fetch_jikan_anime(Some(q)),
+        "anime" => fetch_anilist_anime(Some(q)),
         "streams" => {
             let needle = q.to_lowercase();
             Ok(playlists
@@ -94,17 +100,320 @@ pub fn search_source(
                 .collect())
         }
         "addons" => search_addons(addons, q),
-        _ => Ok(Vec::new()),
+        _ => {
+            // "all" merges fast playable + discovery sources
+            let mut merged = Vec::new();
+            if let Ok(a) = fetch_archive_movies(Some(q)) {
+                merged.extend(a.into_iter().take(10));
+            }
+            if let Ok(m) = fetch_cinemeta_movies(Some(q)) {
+                merged.extend(m.into_iter().take(10));
+            }
+            if let Ok(s) = fetch_tvmaze_shows(Some(q)) {
+                merged.extend(s.into_iter().take(10));
+            }
+            if let Ok(an) = fetch_anilist_anime(Some(q)) {
+                merged.extend(an.into_iter().take(10));
+            }
+            Ok(merged)
+        }
     }
+}
+
+pub struct SuggestedAddon {
+    pub name: &'static str,
+    pub manifest_url: &'static str,
+    pub badge: &'static str,
+    pub description: &'static str,
+}
+
+/// Verified HTTP 200 public Stremio-compatible HTTP JSON addons (legal catalogs & official links).
+pub fn builtin_http_addons() -> Vec<SuggestedAddon> {
+    vec![
+        SuggestedAddon {
+            name: "Cinemeta Official Catalog",
+            manifest_url: "https://v3-cinemeta.strem.io/manifest.json",
+            badge: "Catalog",
+            description: "Official IMDb-indexed movies & series metadata catalog (no direct video files).",
+        },
+        SuggestedAddon {
+            name: "WatchHub",
+            manifest_url: "https://watchhub.strem.io/manifest.json",
+            badge: "Where to Watch",
+            description: "Official streaming availability links (Netflix, Prime Video, Apple TV, Hulu, etc.).",
+        },
+    ]
+}
+
+/// Verified instant-start Creative Commons Blender Foundation open movies on Wikimedia Commons.
+fn blender_open_movies() -> Vec<MediaItem> {
+    vec![
+        MediaItem {
+            id: "open:bbb".into(),
+            source: "Open Movie".into(),
+            title: "Big Buck Bunny".into(),
+            kind: MediaKind::Movie,
+            year: Some("2008".into()),
+            rating: Some("6.5".into()),
+            poster_url: Some("https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Big_Buck_Bunny_4K.webm/500px-Big_Buck_Bunny_4K.webm.jpg".into()),
+            description: Some("Blender Foundation Creative Commons open animated short film. Fast-start 480p VP9 stream.".into()),
+            genres: vec!["Open Movie".into(), "Animation".into(), "Instant Play".into()],
+            direct_stream_url: Some("https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm".into()),
+            referer: None,
+            user_agent: None,
+            addon_manifest_url: None,
+            external_url: Some("https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm".into()),
+            backdrop_url: Some("https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Big_Buck_Bunny_4K.webm/500px-Big_Buck_Bunny_4K.webm.jpg".into()),
+            runtime: Some("10 min".into()),
+            trailer_url: None,
+            playable: true,
+        },
+        MediaItem {
+            id: "open:sintel".into(),
+            source: "Open Movie".into(),
+            title: "Sintel".into(),
+            kind: MediaKind::Movie,
+            year: Some("2010".into()),
+            rating: Some("7.4".into()),
+            poster_url: Some("https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Sintel_movie_4K.webm/500px-Sintel_movie_4K.webm.jpg".into()),
+            description: Some("Blender Foundation fantasy open animated short film. Fast-start 480p VP9 stream.".into()),
+            genres: vec!["Open Movie".into(), "Fantasy".into(), "Instant Play".into()],
+            direct_stream_url: Some("https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.480p.vp9.webm".into()),
+            referer: None,
+            user_agent: None,
+            addon_manifest_url: None,
+            external_url: Some("https://commons.wikimedia.org/wiki/File:Sintel_movie_4K.webm".into()),
+            backdrop_url: Some("https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Sintel_movie_4K.webm/500px-Sintel_movie_4K.webm.jpg".into()),
+            runtime: Some("15 min".into()),
+            trailer_url: None,
+            playable: true,
+        },
+        MediaItem {
+            id: "open:elephants".into(),
+            source: "Open Movie".into(),
+            title: "Elephants Dream".into(),
+            kind: MediaKind::Movie,
+            year: Some("2006".into()),
+            rating: Some("5.6".into()),
+            poster_url: Some("https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Elephants_Dream_%282006%29.webm/500px-Elephants_Dream_%282006%29.webm.jpg".into()),
+            description: Some("The world's first open movie from Blender Foundation. Fast-start 480p VP9 stream.".into()),
+            genres: vec!["Open Movie".into(), "Sci-Fi".into(), "Instant Play".into()],
+            direct_stream_url: Some("https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.480p.vp9.webm".into()),
+            referer: None,
+            user_agent: None,
+            addon_manifest_url: None,
+            external_url: Some("https://commons.wikimedia.org/wiki/File:Elephants_Dream_(2006).webm".into()),
+            backdrop_url: Some("https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Elephants_Dream_%282006%29.webm/500px-Elephants_Dream_%282006%29.webm.jpg".into()),
+            runtime: Some("11 min".into()),
+            trailer_url: None,
+            playable: true,
+        },
+        MediaItem {
+            id: "open:tears".into(),
+            source: "Open Movie".into(),
+            title: "Tears of Steel".into(),
+            kind: MediaKind::Movie,
+            year: Some("2012".into()),
+            rating: Some("5.6".into()),
+            poster_url: Some("https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/500px-Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.jpg".into()),
+            description: Some("Blender Foundation live-action & VFX sci-fi open short film. Fast-start 480p VP9 stream.".into()),
+            genres: vec!["Open Movie".into(), "Sci-Fi".into(), "Instant Play".into()],
+            direct_stream_url: Some("https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.480p.vp9.webm".into()),
+            referer: None,
+            user_agent: None,
+            addon_manifest_url: None,
+            external_url: Some("https://commons.wikimedia.org/wiki/File:Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm".into()),
+            backdrop_url: Some("https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/500px-Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.jpg".into()),
+            runtime: Some("12 min".into()),
+            trailer_url: None,
+            playable: true,
+        },
+    ]
+}
+
+/// Fast instant-play open movies + public-domain feature films from Internet Archive.
+fn fetch_archive_movies(query: Option<&str>) -> Result<Vec<MediaItem>, String> {
+    let items: Vec<MediaItem> = match query {
+        Some(q) => {
+            let needle = q.to_lowercase();
+            blender_open_movies()
+                .into_iter()
+                .filter(|m| m.title.to_lowercase().contains(&needle))
+                .collect()
+        }
+        None => blender_open_movies(),
+    };
+    let q_expr = match query {
+        Some(q) => format!(
+            "mediatype:movies AND collection:feature_films AND format:MPEG4 AND title:({})",
+            q.replace('"', "")
+        ),
+        None => "mediatype:movies AND collection:feature_films AND format:MPEG4".to_string(),
+    };
+    let url = format!(
+        "https://archive.org/advancedsearch.php?q={}&fl[]=identifier,title,year,avg_rating,description&sort[]=downloads+desc&rows=32&output=json",
+        url_encode(&q_expr)
+    );
+    let text = agent()
+        .get(&url)
+        .call()
+        .map_err(|e| format!("Free Movies API error: {e}"))?
+        .into_body()
+        .read_to_string()
+        .map_err(|e| format!("Free Movies read error: {e}"))?;
+
+    let val: Value = serde_json::from_str(&text).map_err(|e| format!("Archive JSON error: {e}"))?;
+    let docs = val
+        .get("response")
+        .and_then(|r| r.get("docs"))
+        .and_then(Value::as_array)
+        .ok_or_else(|| "Unexpected Archive.org response".to_string())?;
+
+    let blocked = [
+        "sex",
+        "porn",
+        "erotic",
+        "nudity",
+        "nude",
+        "adult",
+        "hentai",
+        "nsfw",
+        "explicit",
+        "molester",
+        "abuse",
+        "rape",
+        "incest",
+        "stag",
+        "marijuana",
+        "reefer madness",
+        "cocaine",
+        "heroin",
+    ];
+    let mut items = items;
+    for d in docs {
+        let Some(ident) = d.get("identifier").and_then(Value::as_str) else {
+            continue;
+        };
+        let title = d
+            .get("title")
+            .and_then(|t| t.as_str().or_else(|| t.as_array().and_then(|a| a.first()).and_then(Value::as_str)))
+            .unwrap_or(ident)
+            .to_string();
+        let lower = title.to_lowercase();
+        let id_lower = ident.to_lowercase();
+        if blocked.iter().any(|b| lower.contains(b) || id_lower.contains(b)) {
+            continue;
+        }
+        let year = d
+            .get("year")
+            .and_then(|y| y.as_str().map(String::from).or_else(|| y.as_i64().map(|n| n.to_string())));
+        let rating = d
+            .get("avg_rating")
+            .and_then(Value::as_f64)
+            .map(|r| format!("{r:.1}"));
+        let desc = d
+            .get("description")
+            .and_then(|x| x.as_str().or_else(|| x.as_array().and_then(|a| a.first()).and_then(Value::as_str)))
+            .map(strip_html);
+
+        items.push(MediaItem {
+            id: format!("archive:{ident}"),
+            source: "Archive.org".into(),
+            title,
+            kind: MediaKind::Movie,
+            year,
+            rating,
+            poster_url: Some(format!("https://archive.org/services/img/{ident}")),
+            description: desc,
+            genres: vec!["Free Full Movie".into(), "MP4".into()],
+            direct_stream_url: None, // Resolved on click via Archive metadata API
+            referer: None,
+            user_agent: None,
+            addon_manifest_url: None,
+            external_url: Some(format!("https://archive.org/details/{ident}")),
+            backdrop_url: None,
+            runtime: None,
+            trailer_url: None,
+            playable: true,
+        });
+        if items.len() >= 24 {
+            break;
+        }
+    }
+    Ok(items)
+}
+
+fn resolve_archive_streams(ident: &str, title: &str) -> Vec<StreamLink> {
+    let url = format!("https://archive.org/metadata/{ident}");
+    let Ok(resp) = agent().get(&url).call() else {
+        return Vec::new();
+    };
+    let Ok(text) = resp.into_body().read_to_string() else {
+        return Vec::new();
+    };
+    let Ok(val) = serde_json::from_str::<Value>(&text) else {
+        return Vec::new();
+    };
+    let Some(files) = val.get("files").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+
+    let mut links = Vec::new();
+    for f in files {
+        let Some(name) = f.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        if !name.to_lowercase().ends_with(".mp4") {
+            continue;
+        }
+        let size_bytes: u64 = f
+            .get("size")
+            .and_then(|s| s.as_str().and_then(|v| v.parse().ok()).or_else(|| s.as_u64()))
+            .unwrap_or(0);
+        if size_bytes < 5_000_000 {
+            continue;
+        }
+        let mb = size_bytes / (1024 * 1024);
+        let format_label = f
+            .get("format")
+            .and_then(Value::as_str)
+            .unwrap_or("MP4");
+        let stream_url = format!(
+            "https://archive.org/download/{}/{}",
+            url_encode(ident),
+            url_encode(name)
+        );
+        links.push(StreamLink {
+            title: format!("{title} ({format_label} • {mb} MB)"),
+            url: stream_url,
+            source_name: "Archive.org".into(),
+            quality: Some(format!("{mb} MB MP4")),
+            referer: None,
+            user_agent: None,
+            headers: Vec::new(),
+            is_live: false,
+            is_external: false,
+        });
+    }
+    // Prefer fast-start smaller MP4 first for instant playback, keeping HD option right below
+    links.sort_by_key(|l| {
+        if l.url.to_lowercase().contains("512kb") {
+            0usize
+        } else {
+            1usize
+        }
+    });
+    links.truncate(4);
+    links
 }
 
 fn fetch_cinemeta_movies(query: Option<&str>) -> Result<Vec<MediaItem>, String> {
     let url = match query {
         Some(q) => format!(
-            "https://v3-cinemeta.strem.io/catalog/movie/top/search={}.json",
+            "https://cinemeta-catalogs.strem.io/top/catalog/movie/top/search={}.json",
             url_encode(q)
         ),
-        None => "https://v3-cinemeta.strem.io/catalog/movie/top.json".to_string(),
+        None => "https://cinemeta-catalogs.strem.io/top/catalog/movie/top.json".to_string(),
     };
     let text = agent()
         .get(&url)
@@ -122,7 +431,7 @@ fn fetch_cinemeta_movies(query: Option<&str>) -> Result<Vec<MediaItem>, String> 
 
     let items = metas
         .iter()
-        .take(40)
+        .take(36)
         .filter_map(|m| {
             let id = m.get("id").and_then(Value::as_str)?;
             let name = m.get("name").and_then(Value::as_str)?;
@@ -139,7 +448,7 @@ fn fetch_cinemeta_movies(query: Option<&str>) -> Result<Vec<MediaItem>, String> 
                     .get("imdbRating")
                     .and_then(Value::as_str)
                     .filter(|s| !s.is_empty())
-                    .map(|s| format!("★ {s}")),
+                    .map(String::from),
                 poster_url: m.get("poster").and_then(Value::as_str).map(String::from),
                 description: m.get("description").and_then(Value::as_str).map(String::from),
                 genres: m
@@ -152,6 +461,10 @@ fn fetch_cinemeta_movies(query: Option<&str>) -> Result<Vec<MediaItem>, String> 
                 user_agent: None,
                 addon_manifest_url: None,
                 external_url: Some(format!("https://www.imdb.com/title/{id}/")),
+                backdrop_url: m.get("background").and_then(Value::as_str).map(String::from),
+                runtime: m.get("runtime").and_then(Value::as_str).map(String::from),
+                trailer_url: None,
+                playable: false,
             })
         })
         .collect();
@@ -178,7 +491,7 @@ fn fetch_tvmaze_shows(query: Option<&str>) -> Result<Vec<MediaItem>, String> {
 
     let items = arr
         .iter()
-        .take(40)
+        .take(36)
         .filter_map(|entry| {
             let show = if query.is_some() {
                 entry.get("show")?
@@ -196,7 +509,7 @@ fn fetch_tvmaze_shows(query: Option<&str>) -> Result<Vec<MediaItem>, String> {
                 .get("rating")
                 .and_then(|r| r.get("average"))
                 .and_then(Value::as_f64)
-                .map(|v| format!("★ {v:.1}"));
+                .map(|v| format!("{v:.1}"));
             let poster = show
                 .get("image")
                 .and_then(|i| i.get("medium").or_else(|| i.get("original")))
@@ -227,104 +540,151 @@ fn fetch_tvmaze_shows(query: Option<&str>) -> Result<Vec<MediaItem>, String> {
                 user_agent: None,
                 addon_manifest_url: None,
                 external_url: show.get("url").and_then(Value::as_str).map(String::from),
+                backdrop_url: show
+                    .get("image")
+                    .and_then(|i| i.get("original"))
+                    .and_then(Value::as_str)
+                    .map(String::from),
+                runtime: show
+                    .get("runtime")
+                    .and_then(Value::as_i64)
+                    .map(|m| format!("{m} min")),
+                trailer_url: None,
+                playable: false,
             })
         })
         .collect();
     Ok(items)
 }
 
-fn fetch_jikan_anime(query: Option<&str>) -> Result<Vec<MediaItem>, String> {
-    let url = match query {
-        Some(q) => format!("https://api.jikan.moe/v4/anime?q={}&limit=24", url_encode(q)),
-        None => "https://api.jikan.moe/v4/top/anime?limit=24".to_string(),
+/// Uses AniList GraphQL API (200 OK, reliable — Jikan timed out).
+fn fetch_anilist_anime(query: Option<&str>) -> Result<Vec<MediaItem>, String> {
+    let gql = match query {
+        Some(q) => json!({
+            "query": "query ($search: String) { Page(perPage: 24) { media(search: $search, type: ANIME, sort: POPULARITY_DESC) { id title { english romaji } seasonYear averageScore episodes genres description(asHtml: false) siteUrl coverImage { large } } } }",
+            "variables": { "search": q }
+        }),
+        None => json!({
+            "query": "{ Page(perPage: 24) { media(type: ANIME, sort: TRENDING_DESC) { id title { english romaji } seasonYear averageScore episodes genres description(asHtml: false) siteUrl coverImage { large } } } }"
+        }),
     };
+
+    let body = serde_json::to_string(&gql).map_err(|e| e.to_string())?;
     let text = agent()
-        .get(&url)
-        .call()
+        .post("https://graphql.anilist.co")
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .send(body.as_bytes())
         .map_err(|e| format!("Anime API error: {e}"))?
         .into_body()
         .read_to_string()
         .map_err(|e| format!("Anime read error: {e}"))?;
 
-    let val: Value = serde_json::from_str(&text).map_err(|e| format!("Anime JSON error: {e}"))?;
+    let val: Value = serde_json::from_str(&text).map_err(|e| format!("AniList JSON error: {e}"))?;
     let arr = val
         .get("data")
+        .and_then(|d| d.get("Page"))
+        .and_then(|p| p.get("media"))
         .and_then(Value::as_array)
-        .ok_or_else(|| "Unexpected Jikan response".to_string())?;
+        .ok_or_else(|| "Unexpected AniList response".to_string())?;
 
     let items = arr
         .iter()
         .filter_map(|a| {
-            let id = a.get("mal_id").and_then(Value::as_i64)?;
-            let title = a
-                .get("title_english")
+            let id = a.get("id").and_then(Value::as_i64)?;
+            let title_obj = a.get("title")?;
+            let title = title_obj
+                .get("english")
                 .and_then(Value::as_str)
                 .filter(|s| !s.is_empty())
-                .or_else(|| a.get("title").and_then(Value::as_str))?;
+                .or_else(|| title_obj.get("romaji").and_then(Value::as_str))?;
             let poster = a
-                .get("images")
-                .and_then(|i| i.get("jpg"))
-                .and_then(|j| j.get("image_url").or_else(|| j.get("large_image_url")))
+                .get("coverImage")
+                .and_then(|c| c.get("large"))
                 .and_then(Value::as_str)
                 .map(String::from);
             let rating = a
-                .get("score")
+                .get("averageScore")
                 .and_then(Value::as_f64)
-                .map(|v| format!("★ {v:.1}"));
-            let year = a.get("year").and_then(Value::as_i64).map(|y| y.to_string());
+                .map(|v| format!("{:.1}", v / 10.0));
+            let year = a.get("seasonYear").and_then(Value::as_i64).map(|y| y.to_string());
             let genres = a
                 .get("genres")
                 .and_then(Value::as_array)
-                .map(|g| {
-                    g.iter()
-                        .filter_map(|x| x.get("name").and_then(Value::as_str))
-                        .map(String::from)
-                        .collect()
-                })
+                .map(|g| g.iter().filter_map(Value::as_str).map(String::from).collect())
                 .unwrap_or_default();
+            let desc = a.get("description").and_then(Value::as_str).map(strip_html);
 
             Some(MediaItem {
-                id: format!("mal:{id}"),
-                source: "Jikan".into(),
+                id: format!("anilist:{id}"),
+                source: "AniList".into(),
                 title: title.into(),
                 kind: MediaKind::Anime,
                 year,
                 rating,
                 poster_url: poster,
-                description: a.get("synopsis").and_then(Value::as_str).map(String::from),
+                description: desc,
                 genres,
                 direct_stream_url: None,
                 referer: None,
                 user_agent: None,
                 addon_manifest_url: None,
-                external_url: a.get("url").and_then(Value::as_str).map(String::from),
+                external_url: a.get("siteUrl").and_then(Value::as_str).map(String::from),
+                backdrop_url: None,
+                runtime: a
+                    .get("episodes")
+                    .and_then(Value::as_i64)
+                    .map(|e| format!("{e} eps")),
+                trailer_url: None,
+                playable: false,
             })
         })
         .collect();
     Ok(items)
 }
 
-pub fn fetch_details(
-    item: &MediaItem,
-    addons: &[HttpAddon],
-) -> (Option<String>, Vec<EpisodeItem>, Vec<StreamLink>, Option<String>) {
+pub struct DetailFetchResult {
+    pub description: Option<String>,
+    pub backdrop_url: Option<String>,
+    pub runtime: Option<String>,
+    pub trailer_url: Option<String>,
+    pub episodes: Vec<EpisodeItem>,
+    pub streams: Vec<StreamLink>,
+    pub error: Option<String>,
+}
+
+pub fn fetch_details(item: &MediaItem, addons: &[HttpAddon]) -> DetailFetchResult {
     let mut description = item.description.clone();
+    let mut backdrop_url = item.backdrop_url.clone();
+    let mut runtime = item.runtime.clone();
+    let mut trailer_url = item.trailer_url.clone();
     let mut episodes = Vec::new();
     let mut streams = Vec::new();
     let mut error = None;
 
     if let Some(direct) = &item.direct_stream_url {
+        let is_live = item.kind == MediaKind::Live || direct.contains(".m3u8");
         streams.push(StreamLink {
             title: item.title.clone(),
             url: direct.clone(),
             source_name: item.source.clone(),
-            quality: None,
+            quality: if is_live { Some("LIVE HLS".into()) } else { None },
             referer: item.referer.clone(),
             user_agent: item.user_agent.clone(),
+            headers: Vec::new(),
+            is_live,
+            is_external: false,
         });
     }
 
-    if let Some(raw_id) = item.id.strip_prefix("tvmaze:") {
+    if let Some(ident) = item.id.strip_prefix("archive:") {
+        let resolved = resolve_archive_streams(ident, &item.title);
+        if resolved.is_empty() {
+            error = Some("No MP4 files found on Archive.org for this entry.".into());
+        } else {
+            streams.extend(resolved);
+        }
+    } else if let Some(raw_id) = item.id.strip_prefix("tvmaze:") {
         let url = format!("https://api.tvmaze.com/shows/{raw_id}/episodes");
         match agent().get(&url).call() {
             Ok(resp) => {
@@ -344,6 +704,11 @@ pub fn fetch_details(
                                     summary: e.get("summary").and_then(Value::as_str).map(strip_html),
                                     air_date: e.get("airdate").and_then(Value::as_str).map(String::from),
                                     direct_url: None,
+                                    poster_url: None,
+                                    runtime_mins: None,
+                                    rating: None,
+                                    dub_status: None,
+                                    date_ms: None,
                                 })
                             })
                             .collect();
@@ -352,49 +717,12 @@ pub fn fetch_details(
             }
             Err(e) => error = Some(format!("Failed to load episodes: {e}")),
         }
-    } else if let Some(raw_id) = item.id.strip_prefix("mal:") {
-        let url = format!("https://api.jikan.moe/v4/anime/{raw_id}/episodes");
-        match agent().get(&url).call() {
-            Ok(resp) => {
-                if let Ok(text) = resp.into_body().read_to_string() {
-                    if let Ok(val) = serde_json::from_str::<Value>(&text) {
-                        if let Some(arr) = val.get("data").and_then(Value::as_array) {
-                            episodes = arr
-                                .iter()
-                                .take(100)
-                                .filter_map(|e| {
-                                    let num = e.get("mal_id").and_then(Value::as_u64)? as u32;
-                                    let name = e
-                                        .get("title")
-                                        .and_then(Value::as_str)
-                                        .unwrap_or("Episode");
-                                    Some(EpisodeItem {
-                                        id: format!("mal-ep:{raw_id}:{num}"),
-                                        season: Some(1),
-                                        episode: Some(num),
-                                        title: name.into(),
-                                        summary: None,
-                                        air_date: e
-                                            .get("aired")
-                                            .and_then(Value::as_str)
-                                            .and_then(|s| s.get(..10))
-                                            .map(String::from),
-                                        direct_url: None,
-                                    })
-                                })
-                                .collect();
-                        }
-                    }
-                }
-            }
-            Err(e) => error = Some(format!("Failed to load anime episodes: {e}")),
-        }
     } else if let Some(raw_id) = item.id.strip_prefix("imdb:") {
         let meta_type = match item.kind {
             MediaKind::Series => "series",
             _ => "movie",
         };
-        let url = format!("https://v3-cinemeta.strem.io/meta/{meta_type}/{raw_id}.json");
+        let url = format!("https://cinemeta-live.strem.io/meta/{meta_type}/{raw_id}.json");
         if let Ok(resp) = agent().get(&url).call() {
             if let Ok(text) = resp.into_body().read_to_string() {
                 if let Ok(val) = serde_json::from_str::<Value>(&text) {
@@ -404,6 +732,27 @@ pub fn fetch_details(
                                 .get("description")
                                 .and_then(Value::as_str)
                                 .map(String::from);
+                        }
+                        if backdrop_url.is_none() {
+                            backdrop_url = meta
+                                .get("background")
+                                .and_then(Value::as_str)
+                                .map(String::from);
+                        }
+                        if runtime.is_none() {
+                            runtime = meta
+                                .get("runtime")
+                                .and_then(Value::as_str)
+                                .map(String::from);
+                        }
+                        if trailer_url.is_none() {
+                            trailer_url = meta
+                                .get("trailers")
+                                .and_then(Value::as_array)
+                                .and_then(|arr| arr.first())
+                                .and_then(|t| t.get("source"))
+                                .and_then(Value::as_str)
+                                .map(|id| format!("https://www.youtube.com/watch?v={id}"));
                         }
                         if let Some(videos) = meta.get("videos").and_then(Value::as_array) {
                             episodes = videos
@@ -431,6 +780,11 @@ pub fn fetch_details(
                                             .and_then(|s| s.get(..10))
                                             .map(String::from),
                                         direct_url: None,
+                                        poster_url: None,
+                                        runtime_mins: None,
+                                        rating: None,
+                                        dub_status: None,
+                                        date_ms: None,
                                     })
                                 })
                                 .collect();
@@ -453,7 +807,15 @@ pub fn fetch_details(
         streams.extend(fetch_addon_streams(&matching, meta_type, &item.id));
     }
 
-    (description, episodes, streams, error)
+    DetailFetchResult {
+        description,
+        backdrop_url,
+        runtime,
+        trailer_url,
+        episodes,
+        streams,
+        error,
+    }
 }
 
 pub fn fetch_addon_streams(addons: &[HttpAddon], media_type: &str, id: &str) -> Vec<StreamLink> {
@@ -479,14 +841,18 @@ pub fn fetch_addon_streams(addons: &[HttpAddon], media_type: &str, id: &str) -> 
             continue;
         };
         for s in streams.iter().take(20) {
-            let Some(stream_url) = s.get("url").and_then(Value::as_str) else {
+            let (stream_url, is_external) = if let Some(u) = s.get("url").and_then(Value::as_str) {
+                (u, false)
+            } else if let Some(ext) = s.get("externalUrl").and_then(Value::as_str) {
+                (ext, true)
+            } else {
                 continue;
             };
             let title = s
                 .get("title")
                 .or_else(|| s.get("description"))
                 .and_then(Value::as_str)
-                .unwrap_or("Stream")
+                .unwrap_or(if is_external { "Open official link" } else { "Stream" })
                 .replace('\n', " • ");
             let headers = s
                 .get("behaviorHints")
@@ -500,18 +866,135 @@ pub fn fetch_addon_streams(addons: &[HttpAddon], media_type: &str, id: &str) -> 
                 .and_then(|h| h.get("User-Agent").or_else(|| h.get("user-agent")))
                 .and_then(Value::as_str)
                 .map(String::from);
+            let is_live = !is_external && stream_url.contains(".m3u8");
+            let quality = s
+                .get("name")
+                .and_then(Value::as_str)
+                .map(String::from)
+                .or_else(|| is_external.then(|| "Official Store".into()));
 
             out.push(StreamLink {
                 title,
                 url: stream_url.into(),
                 source_name: addon.name.clone(),
-                quality: s.get("name").and_then(Value::as_str).map(String::from),
+                quality,
                 referer,
                 user_agent,
+                headers: Vec::new(),
+                is_live,
+                is_external,
             });
         }
     }
     out
+}
+
+pub fn download_stream_to_disk(id: String, title: String, url: String, sender: EventSender) {
+    let dir: PathBuf = downloads_dir();
+    if let Err(e) = fs::create_dir_all(&dir) {
+        sender.send(AppEvent::DownloadFinished {
+            id,
+            result: Err(format!("Could not create downloads folder: {e}")),
+        });
+        return;
+    }
+    let clean: String = title
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == ' ' || *c == '-' || *c == '_')
+        .take(48)
+        .collect();
+    let ext = if url.to_lowercase().contains(".mkv") {
+        "mkv"
+    } else if url.to_lowercase().contains(".webm") {
+        "webm"
+    } else {
+        "mp4"
+    };
+    let filename = format!("{}.{}", clean.trim().replace(' ', "_"), ext);
+    let dest = dir.join(if filename == format!(".{ext}") {
+        format!("stream.{ext}")
+    } else {
+        filename
+    });
+
+    let dl_agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(600)))
+        .user_agent("StreamAny-Desktop/0.1 (Rust)")
+        .build()
+        .into();
+
+    let resp = match dl_agent.get(&url).call() {
+        Ok(r) => r,
+        Err(e) => {
+            sender.send(AppEvent::DownloadFinished {
+                id,
+                result: Err(format!("Download failed: {e}")),
+            });
+            return;
+        }
+    };
+    let total = resp
+        .headers()
+        .get("content-length")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.parse::<u64>().ok());
+
+    let mut file = match File::create(&dest) {
+        Ok(f) => f,
+        Err(e) => {
+            sender.send(AppEvent::DownloadFinished {
+                id,
+                result: Err(format!("File create error: {e}")),
+            });
+            return;
+        }
+    };
+
+    let mut reader = resp.into_body().into_reader();
+    let mut buf = [0u8; 32 * 1024];
+    let mut done: u64 = 0;
+    let mut last_emit = Instant::now();
+
+    loop {
+        match reader.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                if let Err(e) = file.write_all(&buf[..n]) {
+                    sender.send(AppEvent::DownloadFinished {
+                        id,
+                        result: Err(format!("Write error: {e}")),
+                    });
+                    return;
+                }
+                done += n as u64;
+                if last_emit.elapsed() > Duration::from_millis(250) {
+                    sender.send(AppEvent::DownloadProgress {
+                        id: id.clone(),
+                        downloaded: done,
+                        total,
+                    });
+                    last_emit = Instant::now();
+                }
+            }
+            Err(e) => {
+                sender.send(AppEvent::DownloadFinished {
+                    id,
+                    result: Err(format!("Read error: {e}")),
+                });
+                return;
+            }
+        }
+    }
+
+    sender.send(AppEvent::DownloadProgress {
+        id: id.clone(),
+        downloaded: done,
+        total: total.or(Some(done)),
+    });
+    sender.send(AppEvent::DownloadFinished {
+        id,
+        result: Ok(dest.to_string_lossy().into_owned()),
+    });
 }
 
 pub fn install_http_addon(manifest_url: &str) -> Result<HttpAddon, String> {
@@ -663,7 +1146,7 @@ fn parse_addon_metas(addon: &HttpAddon, ctype: &str, val: &Value) -> Vec<MediaIt
                 title: name.into(),
                 kind,
                 year: m.get("year").and_then(Value::as_str).map(String::from),
-                rating: m.get("imdbRating").and_then(Value::as_str).map(|s| format!("★ {s}")),
+                rating: m.get("imdbRating").and_then(Value::as_str).map(String::from),
                 poster_url: m.get("poster").and_then(Value::as_str).map(String::from),
                 description: m.get("description").and_then(Value::as_str).map(String::from),
                 genres: m
@@ -676,6 +1159,10 @@ fn parse_addon_metas(addon: &HttpAddon, ctype: &str, val: &Value) -> Vec<MediaIt
                 user_agent: None,
                 addon_manifest_url: Some(addon.manifest_url.clone()),
                 external_url: None,
+                backdrop_url: m.get("background").and_then(Value::as_str).map(String::from),
+                runtime: m.get("runtime").and_then(Value::as_str).map(String::from),
+                trailer_url: None,
+                playable: true,
             })
         })
         .collect()
@@ -753,16 +1240,20 @@ pub fn parse_m3u(name: &str, source: &str, content: &str) -> Result<M3uPlaylist,
                 year: None,
                 rating: None,
                 poster_url: cur_logo.take(),
-                description: Some(format!("Direct stream from playlist: {name}")),
+                description: Some(format!("Live stream from {name}")),
                 genres,
                 direct_stream_url: Some(line.into()),
                 referer: cur_referer.take(),
                 user_agent: cur_ua.take(),
                 addon_manifest_url: None,
                 external_url: None,
+                backdrop_url: None,
+                runtime: None,
+                trailer_url: None,
+                playable: true,
             });
             if entries.len() >= 1500 {
-                break; // Guard memory on huge IPTV lists
+                break;
             }
         }
     }
@@ -867,6 +1358,7 @@ https://cdn.example/movie.m3u8
         let e = &playlist.entries[0];
         assert_eq!(e.title, "Sample Movie");
         assert_eq!(e.genres, vec!["Movies"]);
+        assert!(e.playable);
         assert_eq!(e.poster_url.as_deref(), Some("https://img.example/a.png"));
         assert_eq!(e.referer.as_deref(), Some("https://ref.example"));
         assert_eq!(e.user_agent.as_deref(), Some("StreamAny/1.0"));

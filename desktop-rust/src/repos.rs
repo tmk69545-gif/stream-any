@@ -202,7 +202,7 @@ fn parse_plugins_array(arr: &[Value]) -> Vec<PluginEntry> {
     out
 }
 
-pub fn download_plugin_file(plugin: &PluginEntry) -> Result<String, String> {
+pub fn download_plugin_file(plugin: &PluginEntry) -> Result<(String, u64), String> {
     let dir: PathBuf = downloads_dir().join("cs3-plugins");
     fs::create_dir_all(&dir).map_err(|e| format!("Could not create download folder: {e}"))?;
 
@@ -233,8 +233,52 @@ pub fn download_plugin_file(plugin: &PluginEntry) -> Result<String, String> {
         .read_to_end(&mut buf)
         .map_err(|e| format!("Failed reading plugin bytes: {e}"))?;
 
+    let size = buf.len() as u64;
     fs::write(&dest, &buf).map_err(|e| format!("Failed writing plugin file: {e}"))?;
-    Ok(dest.to_string_lossy().into_owned())
+    Ok((dest.to_string_lossy().into_owned(), size))
+}
+
+/// Scans `~/Downloads/StreamAny/cs3-plugins` so previously downloaded `.cs3` files show up
+/// immediately as Downloaded in the Extensions UI.
+pub fn scan_downloaded_plugins() -> Vec<crate::models::InstalledPlugin> {
+    let dir: PathBuf = downloads_dir().join("cs3-plugins");
+    let Ok(rd) = fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    for entry in rd.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|s| s.to_str()).map(|s| s.eq_ignore_ascii_case("cs3")) != Some(true) {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+        found.push(crate::models::InstalledPlugin {
+            internal_name: stem.to_string(),
+            name: stem.to_string(),
+            repo_url: String::new(),
+            url: String::new(),
+            version: None,
+            file_path: path.to_string_lossy().into_owned(),
+            file_size: size,
+            enabled: true,
+        });
+    }
+    found.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    found
+}
+
+pub fn delete_plugin_file(path: &str) -> Result<(), String> {
+    if path.is_empty() {
+        return Ok(());
+    }
+    let p = std::path::Path::new(path);
+    if p.exists() {
+        fs::remove_file(p).map_err(|e| format!("Failed removing plugin file: {e}"))?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

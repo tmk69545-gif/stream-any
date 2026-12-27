@@ -1,47 +1,45 @@
-# Stream Any Desktop (Rust — Low Memory)
+# Stream Any Desktop (Rust — CloudStream Native)
 
-Native **Linux** and **Windows** desktop client for **Stream Any**, written in Rust with `eframe` / `egui` (`glow` OpenGL) and `ureq` (`rustls`) — **no Chromium, no WebView2/WebKitGTK, no JVM, and no Tokio runtime overhead**.
+Native **Linux** and **Windows** desktop client for **Stream Any**, written in Rust with `eframe` / `egui` (`glow` OpenGL) and `ureq` (`rustls`), paired with the lightweight headless `cs3-host` JVM bridge so real CloudStream `.cs3` plugins run directly on desktop.
 
-## Why Rust + Glow + External Player?
-- **Low RAM footprint**: avoids launching a 150–400 MB browser engine or JVM. Poster thumbnails are downscaled to max `220x320` before GPU upload inside a bounded LRU cache (default `32 MB`, configurable `8–128 MB`, plus an **Ultra-Low-RAM** toggle that skips poster downloads).
-- **Real-time RAM readout** right in the header and **Settings → Memory & Performance** (`/proc/self/statm` on Linux, `K32GetProcessMemoryInfo` on Windows).
-- **External player playback**: auto-detects `mpv` → `vlc` → `ffplay` (or custom binary / system browser) and passes HTTP `Referer` and `User-Agent` headers. Supports MKV, MP4, HLS (`.m3u8`), HDR, and subtitles with zero embedded codec bloat.
+## Key Features
+- **CloudStream-Only Extensions**: Manage 32 built-in CloudStream repository catalogs (with Megix Repo pre-installed) and run `.cs3` plugins via the bundled `cs3-host-all.jar`.
+- **Liquid Glass UI & Themes**: Pure Dark (`#111111`), AMOLED Black (`#000000`), Light, Dracula, Silent Blue, and Lavender themes with accent presets, scroll-linked hero parallax, kinetic inertia scrolling, and damped spring navigation.
+- **Built-in Player & Disk Cache**: Hardware-accelerated OpenGL YUV420P video quad, 1 MiB chunked disk cache with background prefetch and seek-bar cache spans, auto-switching across mirrors while preserving resume position, embedded & external subtitles (SRT/WebVTT/ASS), multi-audio track switching, and `Auto` / `240p`–`4K` quality options.
+- **Continue Watching & Episodes**: Auto-resume from where you stopped, hero Resume / Start Over / Next Episode actions, episode list drawer, and 5s auto-next countdown.
+- **Low-Memory Engineering**: Pre-sized `260×380` JPEG poster cache, viewport culling across Home rows & cards, live RAM readout (`/proc/self/statm` on Linux, `K32GetProcessMemoryInfo` on Windows), and external player fallback (`mpv`, `vlc`, `ffplay`).
+- **Support UPI QR**: Native `qrcode` rendering (`8271390895@ybl`) with one-click copy.
 
-## Features
-- **Pure Liquid Glass Floating Capsule Navigation**: `Home`, `Search`, `Library`, `Extensions`, `Settings`.
-- **Theme-Faithful Modes**: **Pure Dark** (`#111111`), **AMOLED Black** (`#000000`, zero blue wash), **Light** (`#F2F2F7`), **Dracula**, and **Silent Blue** + 8 accent color presets.
-- **Live Zero-Key Discovery & Search**: Movies (Cinemeta), Series (TVMaze), Anime (Jikan v4), M3U/M3U8 streams, and installed HTTP addons.
-- **32 Built-in CloudStream Repositories**: mirrors Android `RepositoryManager.kt` (Megix Repo first with its 5 pre-installed plugin entries). You can inspect repo JSON manifests, filter plugins, add custom repos, and download `.cs3` files.
-  - **Honest note on `.cs3` extensions**: CloudStream `.cs3` packages contain compiled **Android Dalvik/DEX bytecode (`classes.dex`)**, which executes natively on **Stream Any Android**. On Desktop, native low-memory streaming uses **HTTP JSON Addons** (Stremio-compatible `/manifest.json`, `/catalog/...`, `/meta/...`, `/stream/...`) and **M3U / M3U8 playlists / Quick Play direct URLs**.
-- **Library & History**: `Watching`, `Plan to Watch`, `Completed`, `Favorite`, and Watch History persisted to:
-  - Linux: `~/.config/stream-any/state.json`
-  - Windows: `%APPDATA%\StreamAny\state.json`
-- **Support UPI QR**: native `qrcode` rendering (`8271390895@ybl`) + copy button.
-- **Update Check**: checks GitHub Releases (`tmk69545-gif/stream-any`).
+## Runtime Requirements
+- **Java 17+** (`java` / `java.exe` on `PATH`, or bundled in `jre\`) to run `.cs3` CloudStream plugins via `cs3-host-all.jar`.
+- **FFmpeg** (plus **mpv** or **VLC** recommended on Windows for full audio/codec support — `StreamAny.exe` automatically checks `ffmpeg.exe`, `ffprobe.exe`, and `mpv.exe` in the app folder, `bin\`, or `ffmpeg\bin\` before `PATH`).
 
 ## Building
 
 ### Linux
 ```bash
+./gradlew :cs3-host:fatJar
 cd desktop-rust
 cargo test
 cargo build --release
 ./target/release/stream-any
 ```
-Optional runtime recommendation: install `mpv` or `vlc` for full codec/HLS/header playback.
 
-### Windows (x86_64)
+### Windows Installer (.exe via NSIS)
+On Windows (or via `.github/workflows/desktop-release.yml` on `windows-latest`):
 ```powershell
+.\gradlew.bat :cs3-host:fatJar
 cd desktop-rust
 cargo test
 cargo build --release
-.\target\release\stream-any.exe
+mkdir dist\StreamAny-Windows-x86_64-v0.1.0
+copy target\release\stream-any.exe dist\StreamAny-Windows-x86_64-v0.1.0\StreamAny.exe
+copy ..\cs3-host\build\libs\cs3-host-all.jar dist\StreamAny-Windows-x86_64-v0.1.0\cs3-host-all.jar
+copy ..\LICENSE dist\StreamAny-Windows-x86_64-v0.1.0\
+copy README.md dist\StreamAny-Windows-x86_64-v0.1.0\
+makensis /DAPP_VERSION=0.1.0 /DSTAGING_DIR=dist\StreamAny-Windows-x86_64-v0.1.0 /DOUT_FILE=dist\StreamAny-Setup-x86_64-v0.1.0.exe installer\stream-any.nsi
 ```
-`build.rs` automatically embeds `assets/icon-windows.ico` and version metadata on Windows builds.
+`build.rs` embeds `assets/icon-windows.ico` and version metadata automatically. Optional: place `jre\`, `ffmpeg.exe`, and `ffprobe.exe` inside the staging folder before running `makensis` to bundle them inside the installer.
 
-## Automated Linux & Windows Releases
-GitHub Actions workflow [`.github/workflows/desktop-release.yml`](../.github/workflows/desktop-release.yml) builds and tests:
-- **Linux (`ubuntu-latest`)**: `StreamAny-Linux-x86_64-v<ver>.tar.gz` and `.deb`
-- **Windows (`windows-latest`)**: `StreamAny-Windows-x86_64-v<ver>.zip` (`StreamAny.exe`)
-
-Push a tag matching `desktop-v*.*.*` (e.g. `desktop-v0.1.0`) or run the workflow manually via `workflow_dispatch`.
+### Automated Releases
+[`.github/workflows/desktop-release.yml`](../.github/workflows/desktop-release.yml) builds `cs3-host-all.jar`, tests and compiles both Linux (`.tar.gz` & `.deb`) and Windows (`StreamAny-Setup-x86_64-v<ver>.exe` NSIS installer & portable `.zip`), and attaches SHA-256 checksums.

@@ -31,7 +31,7 @@ impl WorkerPool {
             Condvar::new(),
         ));
 
-        let count = threads.max(1).min(4);
+        let count = threads.max(1).min(8);
         for idx in 0..count {
             let shared_clone = Arc::clone(&shared);
             let _ = thread::Builder::new()
