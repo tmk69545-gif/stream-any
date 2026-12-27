@@ -1,6 +1,6 @@
 [package]
 name = "stream-any-desktop"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Stream Any — Low-memory native Linux & Windows desktop client built in Rust"
 license = "GPL-3.0"

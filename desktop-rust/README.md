@@ -32,12 +32,12 @@ On Windows (or via `.github/workflows/desktop-release.yml` on `windows-latest`):
 cd desktop-rust
 cargo test
 cargo build --release
-mkdir dist\StreamAny-Windows-x86_64-v0.1.0
-copy target\release\stream-any.exe dist\StreamAny-Windows-x86_64-v0.1.0\StreamAny.exe
-copy ..\cs3-host\build\libs\cs3-host-all.jar dist\StreamAny-Windows-x86_64-v0.1.0\cs3-host-all.jar
-copy ..\LICENSE dist\StreamAny-Windows-x86_64-v0.1.0\
-copy README.md dist\StreamAny-Windows-x86_64-v0.1.0\
-makensis /DAPP_VERSION=0.1.0 /DSTAGING_DIR=dist\StreamAny-Windows-x86_64-v0.1.0 /DOUT_FILE=dist\StreamAny-Setup-x86_64-v0.1.0.exe installer\stream-any.nsi
+mkdir dist\StreamAny-Windows-x86_64-v0.1.1
+copy target\release\stream-any.exe dist\StreamAny-Windows-x86_64-v0.1.1\StreamAny.exe
+copy ..\cs3-host\build\libs\cs3-host-all.jar dist\StreamAny-Windows-x86_64-v0.1.1\cs3-host-all.jar
+copy ..\LICENSE dist\StreamAny-Windows-x86_64-v0.1.1\
+copy README.md dist\StreamAny-Windows-x86_64-v0.1.1\
+makensis /DAPP_VERSION=0.1.1 /DSTAGING_DIR=dist\StreamAny-Windows-x86_64-v0.1.1 /DOUT_FILE=dist\StreamAny-Setup-x86_64-v0.1.1.exe installer\stream-any.nsi
 ```
 `build.rs` embeds `assets/icon-windows.ico` and version metadata automatically. Optional: place `jre\`, `ffmpeg.exe`, and `ffprobe.exe` inside the staging folder before running `makensis` to bundle them inside the installer.
 

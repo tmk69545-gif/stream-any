@@ -1,12 +1,12 @@
 ; Stream Any Desktop - NSIS Modern UI 2 Installer (x86_64)
 ; Build on Windows or Linux (with nsis installed):
-;   makensis /DAPP_VERSION=0.1.0 /DSTAGING_DIR=..\dist\StreamAny-Windows-x86_64-v0.1.0 /DOUT_FILE=..\dist\StreamAny-Setup-x86_64-v0.1.0.exe stream-any.nsi
+;   makensis /DAPP_VERSION=0.1.1 /DSTAGING_DIR=..\dist\StreamAny-Windows-x86_64-v0.1.1 /DOUT_FILE=..\dist\StreamAny-Setup-x86_64-v0.1.1.exe stream-any.nsi
 
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "0.1.0"
+  !define APP_VERSION "0.1.1"
 !endif
 !ifndef STAGING_DIR
   !define STAGING_DIR "..\dist\StreamAny-Windows-x86_64-v${APP_VERSION}"
