@@ -135,6 +135,12 @@ jobs:
           name: cs3-host-jar
           path: desktop-rust/dist-cs3
 
+      - name: Set up JDK 17 (for jlink bundled OpenJDK runtime)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
@@ -153,16 +159,70 @@ jobs:
       - name: Build Windows release executable
         run: cargo build --release
 
-      - name: Package Windows Installer (.exe) and Portable (.zip)
+      - name: Bundle OpenJDK 17 JRE, FFmpeg & Package Windows Installer (.exe) + Portable (.zip)
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
           $pkgDir = "dist\StreamAny-Windows-x86_64-v$version"
+          if (Test-Path $pkgDir) { Remove-Item -Recurse -Force $pkgDir }
           New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
           Copy-Item "target\release\stream-any.exe" "$pkgDir\StreamAny.exe"
           Copy-Item "dist-cs3\cs3-host-all.jar" "$pkgDir\cs3-host-all.jar"
           Copy-Item "..\LICENSE" "$pkgDir\LICENSE"
           Copy-Item "README.md" "$pkgDir\README.md"
+
+          # 1) Build trimmed OpenJDK 17 runtime (jre\) using jlink so users need ZERO separate Java install!
+          $modules = "java.base,java.logging,java.net.http,java.naming,java.xml,java.sql,java.scripting,java.management,java.security.jgss,java.security.sasl,java.instrument,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.charsets,jdk.zipfs,jdk.unsupported,jdk.httpserver,jdk.localedata"
+          & jlink --add-modules $modules --strip-debug --no-header-files --no-man-pages --compress=2 --output "$pkgDir\jre"
+          if ($LASTEXITCODE -ne 0) { throw "jlink failed with exit code $LASTEXITCODE" }
+
+          # Smoke-test bundled JRE running cs3-host-all.jar and answering /health!
+          $smokeData = Join-Path $env:RUNNER_TEMP "cs3-smoke"
+          New-Item -ItemType Directory -Force -Path $smokeData | Out-Null
+          $psi = New-Object System.Diagnostics.ProcessStartInfo
+          $psi.FileName = (Resolve-Path "$pkgDir\jre\bin\java.exe").Path
+          $psi.Arguments = "-Xmx256m -XX:+UseSerialGC -jar `"$((Resolve-Path "$pkgDir\cs3-host-all.jar").Path)`" --port=0 --data-dir=`"$smokeData`""
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $psi.UseShellExecute = $false
+          $psi.CreateNoWindow = $true
+          $proc = [System.Diagnostics.Process]::Start($psi)
+          $port = $null
+          $deadline = (Get-Date).AddSeconds(25)
+          while ((Get-Date) -lt $deadline -and -not $proc.HasExited) {
+            $line = $proc.StandardOutput.ReadLine()
+            if ($null -eq $line) { break }
+            if ($line -match 'READY port=(\d+)') { $port = $Matches[1]; break }
+          }
+          if (-not $port) {
+            $errOut = $proc.StandardError.ReadToEnd()
+            if (-not $proc.HasExited) { $proc.Kill() }
+            throw "Bundled OpenJDK failed to start cs3-host-all.jar. stderr: $errOut"
+          }
+          try {
+            $health = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$port/health" -TimeoutSec 10
+            if ($health.StatusCode -ne 200) { throw "Health check returned $($health.StatusCode)" }
+            Write-Host "Bundled OpenJDK jre smoke test PASSED on port $port"
+          } finally {
+            if (-not $proc.HasExited) { $proc.Kill() }
+          }
+
+          # 2) Bundle ffmpeg.exe + ffprobe.exe (essentials Windows static build) for zero-setup video + audio!
+          $ffZip = Join-Path $env:RUNNER_TEMP "ffmpeg-win64.zip"
+          $ffExtract = Join-Path $env:RUNNER_TEMP "ffmpeg-win64"
+          & curl.exe -fsSL --retry 3 --retry-delay 3 -o $ffZip "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          if ($LASTEXITCODE -ne 0) { throw "Failed downloading FFmpeg essentials zip" }
+          if (Test-Path $ffExtract) { Remove-Item -Recurse -Force $ffExtract }
+          Expand-Archive -Path $ffZip -DestinationPath $ffExtract -Force
+          $ffExe = Get-ChildItem -Path $ffExtract -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
+          $fpExe = Get-ChildItem -Path $ffExtract -Recurse -Filter "ffprobe.exe" | Select-Object -First 1
+          if (-not $ffExe -or -not $fpExe) { throw "ffmpeg.exe or ffprobe.exe not found in archive" }
+          Copy-Item $ffExe.FullName "$pkgDir\ffmpeg.exe"
+          Copy-Item $fpExe.FullName "$pkgDir\ffprobe.exe"
+          $ffLic = Join-Path (Split-Path (Split-Path $ffExe.FullName -Parent) -Parent) "LICENSE"
+          if (Test-Path $ffLic) { Copy-Item $ffLic "$pkgDir\FFMPEG-LICENSE.txt" }
+          & "$pkgDir\ffmpeg.exe" -version | Select-Object -First 1
 
           # Portable zip
           $zipPath = "dist\StreamAny-Windows-x86_64-v$version.zip"

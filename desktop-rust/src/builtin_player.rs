@@ -323,62 +323,82 @@ impl BuiltinPlayer {
                         return;
                     };
 
-                    let mut sink_cmd = if sink_name == "pw-cat" {
-                        let mut c = Command::new("/usr/bin/pw-cat");
-                        c.args([
-                            "--playback",
-                            "--raw",
-                            "--rate",
-                            "48000",
-                            "--channels",
-                            "2",
-                            "--format",
-                            "s16",
-                            "-",
-                        ]);
-                        c
-                    } else {
-                        let mut c = Command::new("/usr/bin/aplay");
-                        c.args(["-q", "-f", "S16_LE", "-r", "48000", "-c", "2", "-t", "raw", "-"]);
-                        c
-                    };
-                    sink_cmd
-                        .stdin(Stdio::piped())
-                        .stdout(Stdio::null())
-                        .stderr(Stdio::null());
-
-                    let Ok(mut sink_child) = sink_cmd.spawn() else {
+                    #[cfg(windows)]
+                    {
+                        let _ = (sink_name, sink_slot);
+                        run_winmm_audio_loop(pcm_in, &stop_a, &vol_a);
                         return;
-                    };
-                    let Some(mut sink_in) = sink_child.stdin.take() else {
-                        let _ = sink_child.kill();
-                        return;
-                    };
-                    if let Ok(mut g) = sink_slot.lock() {
-                        *g = Some(sink_child);
                     }
 
-                    let mut pcm = [0u8; 8192];
-                    while !stop_a.load(Ordering::Relaxed) {
-                        match pcm_in.read(&mut pcm) {
-                            Ok(0) | Err(_) => break,
-                            Ok(n) => {
-                                let vol = f32::from_bits(vol_a.load(Ordering::Relaxed)).clamp(0.0, 1.5);
-                                if (vol - 1.0).abs() > 0.01 {
-                                    for chunk in pcm[..n].chunks_exact_mut(2) {
-                                        let sample = i16::from_le_bytes([chunk[0], chunk[1]]) as f32;
-                                        let scaled =
-                                            (sample * vol).clamp(i16::MIN as f32, i16::MAX as f32) as i16;
-                                        let bytes = scaled.to_le_bytes();
-                                        chunk[0] = bytes[0];
-                                        chunk[1] = bytes[1];
+                    #[cfg(target_os = "linux")]
+                    {
+                        let mut sink_cmd = if sink_name == "pw-cat" {
+                            let mut c = Command::new("/usr/bin/pw-cat");
+                            c.args([
+                                "--playback",
+                                "--raw",
+                                "--rate",
+                                "48000",
+                                "--channels",
+                                "2",
+                                "--format",
+                                "s16",
+                                "-",
+                            ]);
+                            c
+                        } else {
+                            let mut c = Command::new("/usr/bin/aplay");
+                            c.args(["-q", "-f", "S16_LE", "-r", "48000", "-c", "2", "-t", "raw", "-"]);
+                            c
+                        };
+                        sink_cmd
+                            .stdin(Stdio::piped())
+                            .stdout(Stdio::null())
+                            .stderr(Stdio::null());
+
+                        let Ok(mut sink_child) = sink_cmd.spawn() else {
+                            return;
+                        };
+                        let Some(mut sink_in) = sink_child.stdin.take() else {
+                            let _ = sink_child.kill();
+                            return;
+                        };
+                        if let Ok(mut g) = sink_slot.lock() {
+                            *g = Some(sink_child);
+                        }
+
+                        let mut pcm = [0u8; 8192];
+                        let mut rem = [0u8; 4];
+                        let mut rem_len = 0usize;
+                        while !stop_a.load(Ordering::Relaxed) {
+                            match pcm_in.read(&mut pcm[rem_len..]) {
+                                Ok(0) | Err(_) => break,
+                                Ok(read_n) => {
+                                    if rem_len > 0 {
+                                        pcm[..rem_len].copy_from_slice(&rem[..rem_len]);
                                     }
-                                }
-                                if sink_in.write_all(&pcm[..n]).is_err() {
-                                    break;
+                                    let total = rem_len + read_n;
+                                    let aligned = (total / 4) * 4;
+                                    rem_len = total - aligned;
+                                    if rem_len > 0 {
+                                        rem[..rem_len].copy_from_slice(&pcm[aligned..total]);
+                                    }
+                                    if aligned == 0 {
+                                        continue;
+                                    }
+                                    let vol = f32::from_bits(vol_a.load(Ordering::Relaxed)).clamp(0.0, 1.5);
+                                    scale_pcm_s16le(&mut pcm[..aligned], vol);
+                                    if sink_in.write_all(&pcm[..aligned]).is_err() {
+                                        break;
+                                    }
                                 }
                             }
                         }
+                    }
+
+                    #[cfg(not(any(target_os = "linux", windows)))]
+                    {
+                        let _ = (sink_name, sink_slot, pcm_in, stop_a, vol_a);
                     }
                 });
         }
@@ -978,6 +998,217 @@ fn hide_console_window(cmd: &mut Command) {
     }
 }
 
+fn scale_pcm_s16le(bytes: &mut [u8], vol: f32) {
+    if (vol - 1.0).abs() <= 0.01 {
+        return;
+    }
+    if vol <= 0.001 {
+        bytes.fill(0);
+        return;
+    }
+    for chunk in bytes.chunks_exact_mut(2) {
+        let sample = i16::from_le_bytes([chunk[0], chunk[1]]) as f32;
+        let scaled = (sample * vol).clamp(i16::MIN as f32, i16::MAX as f32) as i16;
+        let out = scaled.to_le_bytes();
+        chunk[0] = out[0];
+        chunk[1] = out[1];
+    }
+}
+
+/// Native Windows stereo PCM playback via `winmm.dll` (`waveOut`) — zero extra crates,
+/// zero external audio binary, zero console window, works on Windows 7–11.
+#[cfg(windows)]
+fn run_winmm_audio_loop(
+    mut pcm_in: std::net::TcpStream,
+    stop_a: &Arc<AtomicBool>,
+    vol_a: &Arc<AtomicU32>,
+) {
+    use core::ffi::c_void;
+
+    type HWaveOut = *mut c_void;
+
+    #[repr(C)]
+    struct WaveFormatEx {
+        w_format_tag: u16,
+        n_channels: u16,
+        n_samples_per_sec: u32,
+        n_avg_bytes_per_sec: u32,
+        n_block_align: u16,
+        w_bits_per_sample: u16,
+        cb_size: u16,
+    }
+
+    #[repr(C)]
+    struct WaveHdr {
+        lp_data: *mut u8,
+        dw_buffer_length: u32,
+        dw_bytes_recorded: u32,
+        dw_user: usize,
+        dw_flags: u32,
+        dw_loops: u32,
+        lp_next: *mut WaveHdr,
+        reserved: usize,
+    }
+
+    #[link(name = "winmm")]
+    unsafe extern "system" {
+        fn waveOutOpen(
+            phwo: *mut HWaveOut,
+            u_device_id: u32,
+            pwfx: *const WaveFormatEx,
+            dw_callback: usize,
+            dw_instance: usize,
+            fdw_open: u32,
+        ) -> u32;
+        fn waveOutPrepareHeader(hwo: HWaveOut, pwh: *mut WaveHdr, cbwh: u32) -> u32;
+        fn waveOutWrite(hwo: HWaveOut, pwh: *mut WaveHdr, cbwh: u32) -> u32;
+        fn waveOutUnprepareHeader(hwo: HWaveOut, pwh: *mut WaveHdr, cbwh: u32) -> u32;
+        fn waveOutReset(hwo: HWaveOut) -> u32;
+        fn waveOutClose(hwo: HWaveOut) -> u32;
+    }
+
+    const WAVE_MAPPER: u32 = u32::MAX;
+    const CALLBACK_NULL: u32 = 0;
+    const WAVE_FORMAT_PCM: u16 = 1;
+    const WHDR_DONE: u32 = 0x0000_0001;
+    const NUM_BUFS: usize = 12;
+    const BUF_SIZE: usize = 8192;
+
+    let fmt = WaveFormatEx {
+        w_format_tag: WAVE_FORMAT_PCM,
+        n_channels: 2,
+        n_samples_per_sec: 48_000,
+        n_avg_bytes_per_sec: 48_000 * 2 * 2,
+        n_block_align: 4,
+        w_bits_per_sample: 16,
+        cb_size: 0,
+    };
+
+    let mut hwo: HWaveOut = core::ptr::null_mut();
+    let open_res = unsafe {
+        waveOutOpen(
+            &mut hwo,
+            WAVE_MAPPER,
+            &fmt,
+            0,
+            0,
+            CALLBACK_NULL,
+        )
+    };
+    if open_res != 0 || hwo.is_null() {
+        return;
+    }
+
+    let mut buffers: Vec<Box<[u8; BUF_SIZE]>> = (0..NUM_BUFS)
+        .map(|_| Box::new([0u8; BUF_SIZE]))
+        .collect();
+    let mut headers: Vec<Box<WaveHdr>> = (0..NUM_BUFS)
+        .map(|i| {
+            Box::new(WaveHdr {
+                lp_data: buffers[i].as_mut_ptr(),
+                dw_buffer_length: 0,
+                dw_bytes_recorded: 0,
+                dw_user: 0,
+                dw_flags: 0,
+                dw_loops: 0,
+                lp_next: core::ptr::null_mut(),
+                reserved: 0,
+            })
+        })
+        .collect();
+    let mut in_flight = [false; NUM_BUFS];
+    let hdr_size = core::mem::size_of::<WaveHdr>() as u32;
+
+    let mut idx = 0usize;
+    let mut read_buf = [0u8; BUF_SIZE];
+    let mut rem = [0u8; 4];
+    let mut rem_len = 0usize;
+
+    while !stop_a.load(Ordering::Relaxed) {
+        let read_n = match pcm_in.read(&mut read_buf[rem_len..]) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => n,
+        };
+        if rem_len > 0 {
+            read_buf[..rem_len].copy_from_slice(&rem[..rem_len]);
+        }
+        let total = rem_len + read_n;
+        let aligned = (total / 4) * 4;
+        rem_len = total - aligned;
+        if rem_len > 0 {
+            rem[..rem_len].copy_from_slice(&read_buf[aligned..total]);
+        }
+        if aligned == 0 {
+            continue;
+        }
+
+        // Wait until this ring slot finishes playback before reusing it.
+        if in_flight[idx] {
+            while !stop_a.load(Ordering::Relaxed) {
+                let flags = unsafe { core::ptr::read_volatile(&headers[idx].dw_flags) };
+                if (flags & WHDR_DONE) != 0 {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(4));
+            }
+            if stop_a.load(Ordering::Relaxed) {
+                break;
+            }
+            unsafe {
+                let _ = waveOutUnprepareHeader(hwo, headers[idx].as_mut(), hdr_size);
+            }
+            in_flight[idx] = false;
+        }
+
+        let vol = f32::from_bits(vol_a.load(Ordering::Relaxed)).clamp(0.0, 1.5);
+        buffers[idx][..aligned].copy_from_slice(&read_buf[..aligned]);
+        scale_pcm_s16le(&mut buffers[idx][..aligned], vol);
+
+        headers[idx].lp_data = buffers[idx].as_mut_ptr();
+        headers[idx].dw_buffer_length = aligned as u32;
+        headers[idx].dw_flags = 0;
+
+        let prep = unsafe { waveOutPrepareHeader(hwo, headers[idx].as_mut(), hdr_size) };
+        if prep != 0 {
+            break;
+        }
+        let wr = unsafe { waveOutWrite(hwo, headers[idx].as_mut(), hdr_size) };
+        if wr != 0 {
+            unsafe {
+                let _ = waveOutUnprepareHeader(hwo, headers[idx].as_mut(), hdr_size);
+            }
+            break;
+        }
+        in_flight[idx] = true;
+        idx = (idx + 1) % NUM_BUFS;
+    }
+
+    // Drain gently on clean EOF, or cut immediately on user stop/seek/pause.
+    if !stop_a.load(Ordering::Relaxed) {
+        let drain_deadline = Instant::now() + Duration::from_millis(650);
+        while Instant::now() < drain_deadline && !stop_a.load(Ordering::Relaxed) {
+            let all_done = (0..NUM_BUFS).all(|i| {
+                !in_flight[i]
+                    || (unsafe { core::ptr::read_volatile(&headers[i].dw_flags) } & WHDR_DONE) != 0
+            });
+            if all_done {
+                break;
+            }
+            thread::sleep(Duration::from_millis(8));
+        }
+    }
+
+    unsafe {
+        let _ = waveOutReset(hwo);
+        for i in 0..NUM_BUFS {
+            if in_flight[i] {
+                let _ = waveOutUnprepareHeader(hwo, headers[i].as_mut(), hdr_size);
+            }
+        }
+        let _ = waveOutClose(hwo);
+    }
+}
+
 fn detect_audio_sink() -> Option<&'static str> {
     #[cfg(target_os = "linux")]
     {
@@ -988,6 +1219,11 @@ fn detect_audio_sink() -> Option<&'static str> {
             return Some("aplay");
         }
     }
+    #[cfg(windows)]
+    {
+        return Some("winmm");
+    }
+    #[cfg(not(windows))]
     None
 }
 

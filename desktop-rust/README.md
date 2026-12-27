@@ -11,8 +11,8 @@ Native **Linux** and **Windows** desktop client for **Stream Any**, written in R
 - **Support UPI QR**: Native `qrcode` rendering (`8271390895@ybl`) with one-click copy.
 
 ## Runtime Requirements
-- **Java 17+** (`java` / `java.exe` on `PATH`, or bundled in `jre\`) to run `.cs3` CloudStream plugins via `cs3-host-all.jar`.
-- **FFmpeg** (plus **mpv** or **VLC** recommended on Windows for full audio/codec support — `StreamAny.exe` automatically checks `ffmpeg.exe`, `ffprobe.exe`, and `mpv.exe` in the app folder, `bin\`, or `ffmpeg\bin\` before `PATH`).
+- **Windows installer (`StreamAny-Setup-x86_64-v0.1.2.exe`)**: **Nothing extra to install!** Bundles a trimmed **OpenJDK 17 Runtime** (`jre\`), **FFmpeg** (`ffmpeg.exe` + `ffprobe.exe`), **native Windows audio** (`winmm.dll` / `waveOut`), and `cs3-host-all.jar`. (`mpv` or `VLC` are optional external players.)
+- **Linux**: Requires **Java 17+** (`java` on `PATH` or `~/.local/bin/java`), **FFmpeg**, and `pw-cat` (PipeWire) or `aplay` (ALSA) for built-in audio (`mpv` or `VLC` optional).
 
 ## Building
 
@@ -32,12 +32,12 @@ On Windows (or via `.github/workflows/desktop-release.yml` on `windows-latest`):
 cd desktop-rust
 cargo test
 cargo build --release
-mkdir dist\StreamAny-Windows-x86_64-v0.1.1
-copy target\release\stream-any.exe dist\StreamAny-Windows-x86_64-v0.1.1\StreamAny.exe
-copy ..\cs3-host\build\libs\cs3-host-all.jar dist\StreamAny-Windows-x86_64-v0.1.1\cs3-host-all.jar
-copy ..\LICENSE dist\StreamAny-Windows-x86_64-v0.1.1\
-copy README.md dist\StreamAny-Windows-x86_64-v0.1.1\
-makensis /DAPP_VERSION=0.1.1 /DSTAGING_DIR=dist\StreamAny-Windows-x86_64-v0.1.1 /DOUT_FILE=dist\StreamAny-Setup-x86_64-v0.1.1.exe installer\stream-any.nsi
+mkdir dist\StreamAny-Windows-x86_64-v0.1.2
+copy target\release\stream-any.exe dist\StreamAny-Windows-x86_64-v0.1.2\StreamAny.exe
+copy ..\cs3-host\build\libs\cs3-host-all.jar dist\StreamAny-Windows-x86_64-v0.1.2\cs3-host-all.jar
+copy ..\LICENSE dist\StreamAny-Windows-x86_64-v0.1.2\
+copy README.md dist\StreamAny-Windows-x86_64-v0.1.2\
+makensis /DAPP_VERSION=0.1.2 /DSTAGING_DIR=dist\StreamAny-Windows-x86_64-v0.1.2 /DOUT_FILE=dist\StreamAny-Setup-x86_64-v0.1.2.exe installer\stream-any.nsi
 ```
 `build.rs` embeds `assets/icon-windows.ico` and version metadata automatically. Optional: place `jre\`, `ffmpeg.exe`, and `ffprobe.exe` inside the staging folder before running `makensis` to bundle them inside the installer.
 

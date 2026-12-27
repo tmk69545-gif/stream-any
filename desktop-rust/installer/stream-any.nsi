@@ -1,12 +1,12 @@
 ; Stream Any Desktop - NSIS Modern UI 2 Installer (x86_64)
 ; Build on Windows or Linux (with nsis installed):
-;   makensis /DAPP_VERSION=0.1.1 /DSTAGING_DIR=..\dist\StreamAny-Windows-x86_64-v0.1.1 /DOUT_FILE=..\dist\StreamAny-Setup-x86_64-v0.1.1.exe stream-any.nsi
+;   makensis /DAPP_VERSION=0.1.2 /DSTAGING_DIR=..\dist\StreamAny-Windows-x86_64-v0.1.2 /DOUT_FILE=..\dist\StreamAny-Setup-x86_64-v0.1.2.exe stream-any.nsi
 
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "0.1.1"
+  !define APP_VERSION "0.1.2"
 !endif
 !ifndef STAGING_DIR
   !define STAGING_DIR "..\dist\StreamAny-Windows-x86_64-v${APP_VERSION}"
@@ -85,7 +85,7 @@ Section "Desktop Shortcut" SecDesktop
   CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
 SectionEnd
 
-LangString DESC_SecCore ${LANG_ENGLISH} "Installs Stream Any Desktop, the bundled CloudStream plugin host (cs3-host-all.jar), license, and documentation."
+LangString DESC_SecCore ${LANG_ENGLISH} "Installs Stream Any Desktop with bundled OpenJDK 17 Runtime (jre), FFmpeg (ffmpeg.exe / ffprobe.exe), native Windows audio, and CloudStream plugin host (cs3-host-all.jar). No separate Java or FFmpeg install required."
 LangString DESC_SecStartMenu ${LANG_ENGLISH} "Adds a Stream Any entry and uninstaller shortcut to the Start Menu."
 LangString DESC_SecDesktop ${LANG_ENGLISH} "Places a Stream Any shortcut on your Desktop."
 
