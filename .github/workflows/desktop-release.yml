@@ -212,6 +212,7 @@ jobs:
             gh release upload "$TAG" artifacts/* -R "$REPO" --clobber
           else
             gh release create "$TAG" artifacts/* -R "$REPO" \
+              --latest=false \
               --title "Stream Any Desktop ${TAG#desktop-}" \
-              --notes "Native CloudStream Rust builds for Linux (tar.gz & .deb) and Windows (NSIS Setup .exe & portable .zip), bundling cs3-host-all.jar."
+              --notes "Native CloudStream Rust builds for Linux (tar.gz & .deb) and Windows (NSIS Setup .exe & portable .zip), bundling cs3-host-all.jar. Android APK: https://github.com/tmk69545-gif/stream-any/releases/latest"
           fi
